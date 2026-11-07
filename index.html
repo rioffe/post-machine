@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Program Emil Post's 1936 tape machine in a squared-paper exercise book. English and Russian.">
+</head>
+<body>
+<title>Post Machine Workbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=PT+Mono&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: a squared school exercise book. Red margin rule on the left holds the exercise list; the page holds the task, the tape, the program written in ink, and a lined notes page. */
+:root {
+  --paper: #f6f7f1;
+  --sheet: #fdfdf8;
+  --grid: #d3dde8;
+  --ink: #2a3a8c;
+  --ink-soft: #6b78b8;
+  --text: #1e2230;
+  --muted: #5a6172;
+  --red: #c4232c;
+  --margin: #e39b9b;
+  --ok: #2f7d4f;
+  --hl: #fff1a8;
+  --rule: #b9cbe0;
+  --f-hand: "Neucha", "Comic Sans MS", "Segoe Print", cursive;
+  --f-body: "PT Serif", Georgia, "Times New Roman", serif;
+  --f-mono: "PT Mono", ui-monospace, Menlo, Consolas, monospace;
+  --cell: 46px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #151a24; --sheet: #1b2130; --grid: #232c3e; --ink: #9fb4ff; --ink-soft: #6f80bd;
+  --text: #e2e6ef; --muted: #a0a8ba; --red: #ff7b7b; --margin: #7a3a44; --ok: #6fd59a; --hl: #3d3a1c; --rule: #2e3a55;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #151a24; --sheet: #1b2130; --grid: #232c3e; --ink: #9fb4ff; --ink-soft: #6f80bd;
+  --text: #e2e6ef; --muted: #a0a8ba; --red: #ff7b7b; --margin: #7a3a44; --ok: #6fd59a; --hl: #3d3a1c; --rule: #2e3a55;
+  color-scheme: dark }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 18px;
+  line-height: 1.55;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100%; }
+
+/* ---------- margin column ---------- */
+.margin {
+  border-right: 2px solid var(--margin);
+  padding-block: 26px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: 16px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.brand { font-family: var(--f-hand); color: var(--ink); font-size: 34px; line-height: 1.05; }
+.brand small { display: block; font-family: var(--f-body); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.lang { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; align-self: flex-start; }
+.lang button { background: var(--sheet); border: 0; color: var(--ink); padding: 4px 12px; cursor: pointer; font-size: 15px; }
+.lang button + button { border-left: 1.5px solid var(--ink); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.ex-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ex-list button {
+  width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+  display: grid; grid-template-columns: 30px 1fr 28px; align-items: center; gap: 6px;
+  padding: 5px 6px; border-radius: 4px; font-size: 17px; color: var(--text); line-height: 1.3;
+}
+.ex-list button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ex-list button[aria-current="true"] { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.ex-list .n { font-family: var(--f-mono); font-size: 14px; color: var(--muted); }
+.ex-list .t { min-width: 0; }
+.ex-list .t i { font-style: normal; font-size: 13px; color: var(--ink-soft); display: block; line-height: 1.2; }
+.ex-list .g { font-family: var(--f-hand); color: var(--red); font-size: 26px; text-align: center; line-height: 1; }
+.margin-foot { margin-top: auto; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; text-align: left; font-size: 14px; }
+
+/* ---------- page ---------- */
+.page {
+  padding-block: 30px 56px;
+  padding-left: max(16px, min(4vw, 52px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 26px; max-width: 1240px; min-width: 0;
+}
+.eyebrow { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--f-hand); font-weight: 400; color: var(--ink); font-size: clamp(38px, 5.4vw, 56px); line-height: 1.05; margin: 2px 0 12px; text-wrap: balance; }
+h2 { font-family: var(--f-hand); font-weight: 400; color: var(--ink); font-size: 31px; margin: 0; line-height: 1.1; }
+.task { max-width: 68ch; display: flex; flex-direction: column; gap: 10px; }
+.task p { margin: 0; }
+.task code, .mono { font-family: var(--f-mono); }
+details.hint { max-width: 68ch; }
+details.hint summary { cursor: pointer; color: var(--red); font-family: var(--f-hand); font-size: 23px; }
+details.hint p { margin: 6px 0 0; }
+
+/* ---------- tape ---------- */
+.machine {
+  background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 6px;
+  padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.tests { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tests .lbl { font-size: 15px; color: var(--muted); margin-right: 4px; }
+.chip {
+  border: 1px solid var(--ink-soft); background: transparent; border-radius: 999px; padding: 3px 12px;
+  font-size: 15px; cursor: pointer; font-family: var(--f-mono); display: inline-flex; gap: 6px; align-items: center;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.chip .st { font-family: var(--f-body); }
+.chip .st.pass { color: var(--ok); } .chip .st.fail { color: var(--red); }
+.chip[aria-pressed="true"] .st { color: inherit; }
+
+.tape { position: relative; overflow: hidden; user-select: none; padding-top: 32px; }
+.tape .carriage {
+  position: absolute; top: 0; left: 0; width: var(--cell); height: 30px; display: flex; justify-content: center;
+  transition: transform .16s ease-out; pointer-events: none;
+}
+.tape .carriage svg { width: 24px; height: 28px; }
+.tape .carriage path { fill: var(--ink); }
+.tape .slots { position: absolute; top: 0; left: 0; display: flex; height: 30px; }
+.tape .slots span { width: var(--cell); height: 30px; cursor: pointer; flex: none; margin-left: -1.5px; }
+.tape .row { display: flex; }
+.tape .cell {
+  width: var(--cell); height: var(--cell); flex: none; border: 1.5px solid var(--ink); margin-left: -1.5px;
+  display: grid; place-items: center; font-family: var(--f-hand); font-size: calc(var(--cell) * .72); color: var(--ink); line-height: 1;
+  background: var(--sheet);
+}
+.tape.editable .cell { cursor: pointer; }
+.tape.editable .cell:hover { background: color-mix(in srgb, var(--ink) 8%, var(--sheet)); }
+.tape .cell.here { background: var(--hl); }
+.tape .cell.flash { animation: flash .35s ease-out; }
+@keyframes flash { from { background: color-mix(in srgb, var(--red) 30%, var(--sheet)); } }
+.tape .idx { display: flex; }
+.tape .idx span { width: var(--cell); flex: none; text-align: center; font-family: var(--f-mono); font-size: 13px; color: var(--muted); margin-left: -1.5px; }
+.tape .idx span.zero { color: var(--ink); font-weight: 700; }
+.tape-fade { position: absolute; inset: 32px 0 20px auto; width: 40px; background: linear-gradient(90deg, transparent, var(--sheet)); pointer-events: none; }
+.tape-fade.l { left: 0; right: auto; background: linear-gradient(270deg, transparent, var(--sheet)); }
+
+.status { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; font-size: 16px; min-height: 24px; }
+.status .k { color: var(--muted); }
+.status .v { font-family: var(--f-mono); }
+.status .msg { flex-basis: 100%; }
+.status .msg.bad { color: var(--red); }
+.status .msg.good { color: var(--ok); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn {
+  border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); border-radius: 4px; padding: 6px 16px;
+  cursor: pointer; font-size: 17px; display: inline-flex; gap: 6px; align-items: center;
+}
+.btn:hover { background: color-mix(in srgb, var(--ink) 10%, var(--sheet)); }
+.btn.primary { background: var(--ink); color: var(--sheet); }
+.btn.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--text)); }
+.btn.red { border-color: var(--red); color: var(--red); }
+.btn.red.primary { background: var(--red); color: var(--sheet); }
+.btn:disabled { opacity: .45; cursor: default; }
+.speed { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; color: var(--muted); margin-left: auto; }
+.speed input { width: 120px; accent-color: var(--ink); }
+
+/* ---------- workbench ---------- */
+.bench { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 30px; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.count { font-size: 15px; color: var(--muted); }
+
+.prog { display: flex; flex-direction: column; }
+.prow {
+  display: grid; grid-template-columns: 38px 70px minmax(0, 1fr) 60px; align-items: center; gap: 6px;
+  min-height: 46px; border-bottom: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); padding: 2px 4px; border-radius: 3px;
+}
+.prow.cur { background: var(--hl); }
+.prow .no { font-family: var(--f-mono); color: var(--muted); text-align: right; font-size: 17px; }
+.prow select {
+  font-family: var(--f-mono); font-size: 23px; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 0 2px; cursor: pointer;
+}
+.prow select:hover { border-color: var(--ink-soft); }
+.prow .args { display: flex; align-items: center; gap: 6px; font-family: var(--f-mono); color: var(--ink); font-size: 17px; flex-wrap: wrap; }
+.prow .args label { font-size: 14px; color: var(--muted); font-family: var(--f-body); }
+.prow input[type=number] {
+  width: 54px; font-family: var(--f-mono); font-size: 21px; color: var(--ink); background: transparent;
+  border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 0 2px; text-align: center; -moz-appearance: textfield;
+}
+.prow input[type=number]::-webkit-inner-spin-button { display: none; }
+.prow input.bad { border-bottom-color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+.prow .tools { display: flex; gap: 2px; justify-content: flex-end; opacity: .55; }
+.prow:hover .tools, .prow:focus-within .tools { opacity: 1; }
+.icon-btn { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 18px; padding: 2px 6px; border-radius: 3px; line-height: 1; }
+.icon-btn:hover { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.prog.readonly .prow { grid-template-columns: 38px 1fr; }
+.prog.readonly .ins { font-family: var(--f-mono); font-size: 22px; color: var(--ink); }
+.prog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+textarea.progtext {
+  width: 100%; min-height: 280px; font-family: var(--f-mono); font-size: 19px; line-height: 1.7; color: var(--ink);
+  background: var(--sheet); border: 1.5px solid var(--ink-soft); border-radius: 4px; padding: 8px 10px; resize: vertical;
+}
+.small { font-size: 15px; color: var(--muted); margin: 0; }
+
+/* reference card */
+.ref { border-collapse: collapse; width: 100%; font-size: 16px; }
+.ref td { padding: 6px 6px; border-bottom: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); vertical-align: top; }
+.ref td:first-child { font-family: var(--f-mono); color: var(--ink); font-size: 19px; white-space: nowrap; width: 1%; }
+
+/* grade */
+.grade { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.stamp {
+  width: 92px; height: 92px; border-radius: 50%; border: 2.5px solid var(--red); color: var(--red);
+  display: grid; place-items: center; font-family: var(--f-hand); font-size: 66px; line-height: 1; transform: rotate(-8deg);
+}
+.stamp.pop { animation: pop .45s cubic-bezier(.2, 1.6, .5, 1); }
+@keyframes pop { from { transform: rotate(-30deg) scale(.3); opacity: 0; } }
+.remark { font-family: var(--f-hand); color: var(--red); font-size: 26px; line-height: 1.2; }
+.remark small { display: block; font-family: var(--f-body); font-size: 16px; color: var(--muted); margin-top: 4px; }
+
+.predict-opts { display: flex; flex-direction: column; gap: 4px; }
+.predict-opts label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.predict-opts input { accent-color: var(--ink); width: 18px; height: 18px; }
+
+/* notes */
+.notes { display: flex; flex-direction: column; gap: 8px; max-width: 900px; }
+.notes textarea {
+  display: block; width: 100%; height: 242px; resize: none; overflow: hidden; border: 1.5px solid var(--ink-soft); border-radius: 4px;
+  font-family: var(--f-hand); font-size: 23px; line-height: 34px; color: var(--ink);
+  padding: 4px 14px 34px 46px;
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(90deg, transparent 34px, var(--margin) 34px, var(--margin) 36px, transparent 36px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 32.5px, var(--rule) 32.5px, var(--rule) 34px);
+  background-position: 0 0, 0 4px;
+  background-repeat: no-repeat, repeat;
+  transform: translateZ(0);
+}
+.notes textarea::placeholder { color: var(--ink-soft); opacity: .8; }
+.notes .saved { font-size: 14px; color: var(--muted); }
+
+.foreword { max-width: 70ch; display: flex; flex-direction: column; gap: 14px; }
+.foreword p { margin: 0; }
+.dedication { font-family: var(--f-hand); color: var(--ink); font-size: 24px; line-height: 1.3; border-left: 2px solid var(--margin); padding-left: 14px; max-width: 60ch; }
+
+@media (max-width: 960px) {
+  .bench { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 780px) {
+  :root { --cell: 38px; }
+  body { font-size: 17px; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .margin { border-right: 0; border-bottom: 2px solid var(--margin); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
+  .ex-list { flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; }
+  .ex-list li { flex: none; }
+  .ex-list button { grid-template-columns: auto auto auto; width: auto; white-space: nowrap; }
+  .ex-list .t i { display: none; }
+  .margin-foot { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+  .speed { margin-left: 0; }
+  .prow { grid-template-columns: 30px 60px minmax(0, 1fr) 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape .carriage { transition: none; }
+  .stamp.pop, .tape .cell.flash { animation: none; }
+}
+</style>
+
+<div class="app">
+  <aside class="margin">
+    <div class="brand" id="brand"></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en">English</button><button type="button" data-lang="ru">Русский</button>
+    </div>
+    <ul class="ex-list" id="exList"></ul>
+    <div class="margin-foot" id="marginFoot"></div>
+  </aside>
+  <main class="page" id="page"></main>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= language ================= */
+const KEY = 'post-machine-workbook-v1';
+let store = { grades: {}, progs: {}, notes: {}, cur: 'intro', speed: 5, lang: null };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) store = Object.assign(store, s); } catch (e) {}
+if (!store.notes) store.notes = {};
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+let lang = store.lang || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
+const L = (en, ru) => lang === 'ru' ? ru : en;
+function ruPlural(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}
+const nIns = n => L(`${n} instruction${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'команда', 'команды', 'команд')}`);
+const nMarks = n => L(`${n} mark${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'метка', 'метки', 'меток')}`);
+const nSteps = n => L(`${n} step${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'шаг', 'шага', 'шагов')}`);
+
+/* ================= machine ================= */
+const OPS = {
+  R: { sym: '→', en: 'move right', ru: 'сдвиг вправо' },
+  L: { sym: '←', en: 'move left', ru: 'сдвиг влево' },
+  M: { sym: 'V', en: 'put a mark', ru: 'поставить метку' },
+  E: { sym: 'ξ', en: 'erase the mark', ru: 'стереть метку' },
+  Q: { sym: '?', en: 'check the cell', ru: 'проверка' },
+  S: { sym: '!', en: 'stop', ru: 'стоп' },
+};
+const OP_ORDER = ['R', 'L', 'M', 'E', 'Q', 'S'];
+const LIMIT = 20000;
+
+function validate(prog) {
+  if (!prog.length) return { msg: L('The program is empty. Add an instruction first.', 'Программа пуста. Сначала добавьте команду.') };
+  const n = prog.length;
+  for (let i = 0; i < n; i++) {
+    const r = prog[i], no = i + 1;
+    const need = r.op === 'S' ? [] : r.op === 'Q' ? ['a', 'b'] : ['a'];
+    for (const k of need) {
+      const v = r[k];
+      if (v == null || !Number.isInteger(v)) return { msg: L(`Instruction ${no} needs a number: which instruction comes next?`, `Команде ${no} нужен номер: какая команда следующая?`), row: i, field: k };
+      if (v < 1 || v > n) return { msg: L(`Instruction ${no} says to go to ${v}, but there is no instruction ${v}.`, `Команда ${no} отправляет к команде ${v}, но команды ${v} нет.`), row: i, field: k };
+    }
+  }
+  return null;
+}
+
+class Machine {
+  constructor(prog, tape, pos) {
+    this.prog = prog; this.tape = new Set(tape); this.pos = pos; this.pc = 1; this.steps = 0;
+    this.status = 'running'; this.err = null; this.lastPos = null;
+    const v = validate(prog);
+    if (v) { this.status = 'error'; this.err = v.msg; this.pc = null; this.invalid = v; }
+  }
+  fail(msg) { this.status = 'error'; this.err = msg; }
+  step() {
+    if (this.status !== 'running') return;
+    if (this.steps >= LIMIT) { this.status = 'loop'; return; }
+    const ins = this.prog[this.pc - 1];
+    const has = this.tape.has(this.pos);
+    this.lastPos = this.pos;
+    switch (ins.op) {
+      case 'S': this.status = 'halt'; return;
+      case 'R': this.pos++; this.pc = ins.a; break;
+      case 'L': this.pos--; this.pc = ins.a; break;
+      case 'M':
+        if (has) return this.fail(L(`Instruction ${this.pc} tried to mark cell ${this.pos}, but it is already marked. The machine breaks.`, `Команда ${this.pc} пыталась поставить метку в секцию ${this.pos}, но там уже есть метка. Машина сломалась.`));
+        this.tape.add(this.pos); this.pc = ins.a; break;
+      case 'E':
+        if (!has) return this.fail(L(`Instruction ${this.pc} tried to erase cell ${this.pos}, but it is empty. The machine breaks.`, `Команда ${this.pc} пыталась стереть метку в секции ${this.pos}, но секция пуста. Машина сломалась.`));
+        this.tape.delete(this.pos); this.pc = ins.a; break;
+      case 'Q': this.pc = has ? ins.b : ins.a; break;
+    }
+    this.steps++;
+  }
+  runToEnd() { while (this.status === 'running') this.step(); return this; }
+}
+
+function fmtIns(r) {
+  const s = OPS[r.op].sym;
+  if (r.op === 'S') return s;
+  if (r.op === 'Q') return `${s} ${r.a ?? '_'}; ${r.b ?? '_'}`;
+  return `${s} ${r.a ?? '_'}`;
+}
+function progToText(prog) { return prog.map((r, i) => `${i + 1}. ${fmtIns(r)}`).join('\n'); }
+const ALIAS = { '→': 'R', '>': 'R', 'r': 'R', '←': 'L', '<': 'L', 'l': 'L', 'v': 'M', '+': 'M', 'm': 'M', 'ξ': 'E', 'x': 'E', '-': 'E', 'e': 'E', '?': 'Q', '!': 'S', 's': 'S' };
+function textToProg(txt) {
+  const out = [];
+  const lines = txt.split('\n');
+  for (let li = 0; li < lines.length; li++) {
+    let line = lines[li].replace(/#.*$/, '').trim();
+    if (!line) continue;
+    line = line.replace(/^\d+\s*[.):]?\s*/, '');
+    const opch = [...line][0];
+    const op = opch && ALIAS[opch.toLowerCase()];
+    if (!op) throw new Error(L(`Line ${li + 1}: “${lines[li].trim()}” doesn’t start with a command (→ ← V ξ ? !).`, `Строка ${li + 1}: «${lines[li].trim()}» не начинается с команды (→ ← V ξ ? !).`));
+    const nums = (line.slice(opch.length).match(/\d+/g) || []).map(Number);
+    const next = out.length + 2;
+    const r = { op, a: null, b: null };
+    if (op === 'Q') { r.a = nums[0] ?? null; r.b = nums[1] ?? null; }
+    else if (op !== 'S') r.a = nums[0] ?? next;
+    out.push(r);
+  }
+  return out;
+}
+
+/* ================= helpers for exercises ================= */
+const block = (s, n) => Array.from({ length: n }, (_, i) => s + i);
+const sorted = s => [...s].sort((a, b) => a - b);
+function sameSet(a, b) { a = new Set(a); b = new Set(b); if (a.size !== b.size) return false; for (const x of a) if (!b.has(x)) return false; return true; }
+function blockOf(s) { const v = sorted(s); return v.length === 0 || v[v.length - 1] - v[0] === v.length - 1; }
+function haltMsg(m) {
+  if (m.status === 'error') return m.err;
+  if (m.status === 'loop') return L(`The machine ran ${LIMIT.toLocaleString('en')} steps without stopping. It looks like it will never stop.`, `Машина сделала ${LIMIT.toLocaleString('ru')} шагов и не остановилась. Похоже, она не остановится никогда.`);
+  return null;
+}
+function needBlock(m, n, keep) {
+  if (!blockOf(m.tape) || m.tape.size !== n) {
+    const gaps = !blockOf(m.tape);
+    return L(`The tape should hold ${nMarks(n)} in a row. It holds ${m.tape.size}${gaps ? ', with gaps between them' : ''}.`,
+             `На ленте должно быть ${nMarks(n)} подряд. Сейчас их ${m.tape.size}${gaps ? ', и между ними есть пропуски' : ''}.`);
+  }
+  if (keep) for (const x of keep) if (!m.tape.has(x)) return L(`The original marks should stay where they were; cell ${x} was erased.`, `Старые метки должны остаться на месте, а секцию ${x} стёрли.`);
+  return null;
+}
+const tapeChanged = () => L('The tape changed. Only walk, don’t write.', 'Лента изменилась. Только идите, ничего не пишите.');
+const stoppedAt = (p, want, what) => L(`The carriage stopped over cell ${p}; ${what.en} ${want}.`, `Каретка остановилась над секцией ${p}, а ${what.ru} ${want}.`);
+
+/* ================= exercises ================= */
+const EX = [
+  { id: 'intro', kind: 'intro', en: { short: 'Foreword', title: 'Foreword' }, ru: { short: 'Предисловие', title: 'Предисловие' } },
+  {
+    id: 'first', kind: 'program', starter: '1. V 2\n2. !', par: 2,
+    en: { short: 'The first mark', title: 'The first mark',
+      text: `<p>The carriage stands over an empty cell. Put a mark in it, then stop.</p>
+        <p>This one is already written for you. Press <b>Run</b> to watch it, then <b>Hand in</b> to get it graded.</p>` },
+    ru: { short: 'Первая метка', title: 'Первая метка',
+      text: `<p>Каретка стоит над пустой секцией. Поставьте в неё метку и остановитесь.</p>
+        <p>Эта программа уже написана. Нажмите <b>Пуск</b>, чтобы посмотреть, как она работает, а потом <b>Сдать на проверку</b>.</p>` },
+    tests: [{ tape: [], pos: 0 }],
+    check: m => sameSet(m.tape, [0]) ? null : L('Cell 0 should be the only marked cell.', 'Метка должна быть только в секции 0.'),
+  },
+  {
+    id: 'right', kind: 'program', par: 3,
+    en: { short: 'One step right', title: 'One step right',
+      text: `<p>Put a mark in the cell just to the right of the carriage, and stop with the carriage standing on that mark.</p>
+        <p>Click an instruction’s symbol to change it. The number after it says which instruction runs next.</p>`,
+      hint: 'Move first, then mark.' },
+    ru: { short: 'Шаг вправо', title: 'Шаг вправо',
+      text: `<p>Поставьте метку в секцию справа от каретки и остановитесь так, чтобы каретка стояла над этой меткой.</p>
+        <p>Чтобы сменить команду, нажмите на её символ. Число после символа говорит, какая команда выполняется следующей.</p>`,
+      hint: 'Сначала сдвиньтесь, потом ставьте метку.' },
+    tests: [{ tape: [], pos: 0 }],
+    check: m => !sameSet(m.tape, [1]) ? L('Only cell 1 should be marked.', 'Метка должна быть только в секции 1.')
+      : m.pos !== 1 ? stoppedAt(m.pos, 1, { en: 'it should stop over cell', ru: 'должна над секцией' }) : null,
+  },
+  {
+    id: 'plus1', kind: 'program', par: 3,
+    en: { short: 'Plus one', title: 'Plus one',
+      text: `<p>A number <i>n</i> is written on the tape as <i>n</i> marks in a row. The carriage stands over the leftmost mark, but your program does not know how long the number is.</p>
+        <p>Make the number one bigger. Keep the old marks where they are.</p>`,
+      hint: 'There is no rule that says the new mark must go on the right.' },
+    ru: { short: 'Плюс один', title: 'Прибавить единицу',
+      text: `<p>Число <i>n</i> записано на ленте как <i>n</i> меток подряд. Каретка стоит над самой левой меткой, но программа не знает, какой длины число.</p>
+        <p>Увеличьте число на единицу. Старые метки должны остаться на месте.</p>`,
+      hint: 'Нигде не сказано, что новая метка должна быть справа.' },
+    tests: [1, 2, 3, 5].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => needBlock(m, t.tape.length + 1, t.tape),
+  },
+  {
+    id: 'trace1', kind: 'trace',
+    en: { short: 'By hand, I', title: 'Run it by hand: I',
+      text: `<p>Before machines, there was paper. Follow this program in your head, one instruction at a time, and write down where things end up.</p>
+        <p>Click cells on <b>your answer</b> tape to mark them, and click above a cell to put the carriage there.</p>` },
+    ru: { short: 'Вручную, I', title: 'Выполните вручную: I',
+      text: `<p>До машин была бумага. Выполните эту программу в уме, команду за командой, и запишите, чем всё закончится.</p>
+        <p>Нажимайте на секции ленты <b>вашего ответа</b>, чтобы ставить метки, и над секцией, чтобы поставить туда каретку.</p>` },
+    program: '1. → 2\n2. V 3\n3. → 4\n4. ? 5; 6\n5. V 6\n6. → 7\n7. V 8\n8. !',
+    test: { tape: [2], pos: 0 },
+  },
+  {
+    id: 'find', kind: 'program', par: 3,
+    en: { short: 'Find the mark', title: 'Find the mark',
+      text: `<p>Somewhere to the right of the carriage there is one mark. Nobody knows how far. Walk to it and stop on it. Leave the tape as it is.</p>
+        <p>This is where <code>?</code> earns its keep: <code>? a; b</code> goes to <i>a</i> if the cell is empty and to <i>b</i> if it is marked.</p>`,
+      hint: 'A loop of two instructions can do the walking. The third one stops.' },
+    ru: { short: 'Найти метку', title: 'Найти метку',
+      text: `<p>Где-то справа от каретки есть одна метка. Неизвестно, как далеко. Дойдите до неё и остановитесь над ней. Ленту не меняйте.</p>
+        <p>Тут пригодится <code>?</code>: команда <code>? a; b</code> переходит к <i>a</i>, если секция пуста, и к <i>b</i>, если в ней метка.</p>`,
+      hint: 'Ходить может цикл из двух команд. Третья команда останавливает машину.' },
+    tests: [1, 2, 4, 7].map(d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
+    check: (m, t) => !sameSet(m.tape, t.tape) ? tapeChanged()
+      : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the mark is at cell', ru: 'метка в секции' }) : null,
+  },
+  {
+    id: 'walk', kind: 'program', par: 3,
+    en: { short: 'Past the number', title: 'Walk past the number',
+      text: `<p>The carriage stands on the leftmost mark of a number. Walk right and stop on the first empty cell after the number. Leave the tape as it is.</p>` },
+    ru: { short: 'За число', title: 'Пройти за число',
+      text: `<p>Каретка стоит над самой левой меткой числа. Идите вправо и остановитесь над первой пустой секцией после числа. Ленту не меняйте.</p>` },
+    tests: [1, 2, 3, 6].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => !sameSet(m.tape, t.tape) ? tapeChanged()
+      : m.pos !== t.tape.length ? stoppedAt(m.pos, t.tape.length, { en: 'the first empty cell is', ru: 'первая пустая секция:' }) : null,
+  },
+  {
+    id: 'erase', kind: 'program', par: 4,
+    en: { short: 'Rub it out', title: 'Rub it out',
+      text: `<p>The carriage stands on the leftmost mark of a number. Erase the whole number, leaving the tape clean.</p>
+        <p>Careful: <code>ξ</code> on an empty cell breaks the machine.</p>` },
+    ru: { short: 'Стереть число', title: 'Стереть число',
+      text: `<p>Каретка стоит над самой левой меткой числа. Сотрите всё число, чтобы лента стала чистой.</p>
+        <p>Осторожно: <code>ξ</code> над пустой секцией ломает машину.</p>` },
+    tests: [1, 2, 4].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: m => m.tape.size ? L(`${nMarks(m.tape.size)} still on the tape.`, `На ленте ещё осталось меток: ${m.tape.size}.`) : null,
+  },
+  {
+    id: 'trace2', kind: 'trace',
+    en: { short: 'By hand, II', title: 'Run it by hand: II',
+      text: `<p>The carriage starts at cell 0. There is one mark, at cell 5. What happens?</p>` },
+    ru: { short: 'Вручную, II', title: 'Выполните вручную: II',
+      text: `<p>Каретка начинает в секции 0. На ленте одна метка, в секции 5. Что произойдёт?</p>` },
+    program: '1. ? 2; 5\n2. V 3\n3. → 4\n4. → 1\n5. !',
+    test: { tape: [5], pos: 0 },
+    loopWhy: { en: 'It checks only the even cells, so it walks right forever and never meets the mark at 5.', ru: 'Она проверяет только чётные секции, поэтому вечно идёт вправо и так и не встречает метку в секции 5.' },
+  },
+  {
+    id: 'far', kind: 'program', par: 5,
+    en: { short: 'Plus one, from afar', title: 'Plus one, from afar',
+      text: `<p>The carriage stands on an empty cell. Somewhere to its right is a number. Make it one bigger, keeping the old marks in place.</p>` },
+    ru: { short: 'Плюс один издалека', title: 'Плюс один издалека',
+      text: `<p>Каретка стоит над пустой секцией. Где-то справа записано число. Увеличьте его на единицу, не сдвигая старые метки.</p>` },
+    tests: [[1, 2], [3, 1], [5, 3]].map(([d, n]) => ({ tape: block(d, n), pos: 0, label: () => L(`${d} away, n=${n}`, `через ${d}, n=${n}`) })),
+    check: (m, t) => needBlock(m, t.tape.length + 1, t.tape),
+  },
+  {
+    id: 'add', kind: 'program', par: 5,
+    en: { short: 'Add two numbers', title: 'Add two numbers',
+      text: `<p>Two numbers sit on the tape, separated by one empty cell. The carriage stands on the leftmost mark of the first one.</p>
+        <p>Leave their sum: one row of <i>n + m</i> marks. Where it ends up doesn’t matter.</p>`,
+      hint: 'Fill the gap, then take one mark away from the other end.' },
+    ru: { short: 'Сложение', title: 'Сложить два числа',
+      text: `<p>На ленте два числа, между ними одна пустая секция. Каретка стоит над самой левой меткой первого числа.</p>
+        <p>Оставьте их сумму: <i>n + m</i> меток подряд. Где именно, неважно.</p>`,
+      hint: 'Заполните промежуток, а потом уберите одну метку с другого конца.' },
+    tests: [[1, 1], [2, 3], [4, 2], [1, 3]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, label: () => `${n}+${k}` })),
+    check: (m, t) => needBlock(m, t.tape.length),
+  },
+  {
+    id: 'gap', kind: 'program', par: 10,
+    en: { short: 'Add, any gap', title: 'Add, with any gap',
+      text: `<p>The same sum, but now the gap between the two numbers can be any width. The carriage stands on the leftmost mark of the first number.</p>`,
+      hint: 'Move the first number one cell to the right: erase its left end, put a mark after its right end. Repeat until the two numbers touch.' },
+    ru: { short: 'Любой промежуток', title: 'Сложение с любым промежутком',
+      text: `<p>Та же сумма, но промежуток между числами может быть любой ширины. Каретка стоит над самой левой меткой первого числа.</p>`,
+      hint: 'Сдвиньте первое число на одну секцию вправо: сотрите его левый конец и поставьте метку после правого. Повторяйте, пока числа не сомкнутся.' },
+    tests: [[1, 1, 1], [2, 2, 3], [3, 1, 2], [1, 4, 5]].map(([n, k, g]) => ({ tape: [...block(0, n), ...block(n + g, k)], pos: 0, label: () => L(`${n}+${k}, gap ${g}`, `${n}+${k}, промежуток ${g}`) })),
+    check: (m, t) => needBlock(m, t.tape.length),
+  },
+  {
+    id: 'trace3', kind: 'trace',
+    en: { short: 'By hand, III', title: 'Run it by hand: III',
+      text: `<p>This program was written to clean up the tape. Did it work?</p>` },
+    ru: { short: 'Вручную, III', title: 'Выполните вручную: III',
+      text: `<p>Эту программу написали, чтобы очистить ленту. Получилось?</p>` },
+    program: '1. ? 2; 3\n2. → 1\n3. ξ 4\n4. → 5\n5. → 6\n6. ? 7; 3\n7. ← 8\n8. ξ 9\n9. !',
+    test: { tape: [2, 4, 7], pos: 0 },
+  },
+  {
+    id: 'double', kind: 'program', par: 16,
+    en: { short: 'Double it', title: 'Double it',
+      text: `<p>The carriage stands on the leftmost mark of a number <i>n</i>. Leave <i>2n</i> marks in a row, anywhere on the tape.</p>`,
+      hint: 'Take one mark from the left of the number, carry it over an empty cell, and pay two marks onto a new number on the right. Walk back and repeat until the original is gone.' },
+    ru: { short: 'Удвоение', title: 'Удвоение',
+      text: `<p>Каретка стоит над самой левой меткой числа <i>n</i>. Оставьте <i>2n</i> меток подряд, где угодно на ленте.</p>`,
+      hint: 'Заберите одну метку с левого края числа, перенесите её через пустую секцию и положите две метки в новое число справа. Вернитесь и повторяйте, пока исходное число не кончится.' },
+    tests: [1, 2, 3, 4].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => needBlock(m, t.tape.length * 2),
+  },
+  {
+    id: 'subtract', kind: 'program', par: 15,
+    en: { short: 'Subtract', title: 'Subtraction',
+      text: `<p>Two numbers again, separated by one empty cell: <i>n</i> on the left, <i>m</i> on the right, and <i>n</i> is never smaller than <i>m</i>. The carriage stands on the leftmost mark of <i>n</i>.</p>
+        <p>Leave <i>n − m</i> marks in a row, anywhere. If the numbers are equal, leave the tape clean.</p>`,
+      hint: 'Cross off one mark from each number per trip: one from the left end of n, one from the right end of m. Stop when m runs out.' },
+    ru: { short: 'Вычитание', title: 'Вычитание',
+      text: `<p>Снова два числа через одну пустую секцию: слева <i>n</i>, справа <i>m</i>, причём <i>n</i> не меньше <i>m</i>. Каретка стоит над самой левой меткой <i>n</i>.</p>
+        <p>Оставьте <i>n − m</i> меток подряд, где угодно. Если числа равны, лента должна стать чистой.</p>`,
+      hint: 'За один проход вычёркивайте по метке из каждого числа: одну с левого края n, одну с правого края m. Остановитесь, когда m кончится.' },
+    tests: [[3, 1], [4, 2], [2, 2], [5, 3], [1, 1]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}−${k}` })),
+    check: (m, t) => needBlock(m, t.n - t.k),
+  },
+  {
+    id: 'compare', kind: 'program', par: 20,
+    en: { short: 'Which is bigger?', title: 'Which is bigger?',
+      text: `<p>Two numbers, separated by one empty cell, and this time either one can be bigger. The carriage stands on the leftmost mark of the first.</p>
+        <p>Cross marks off in pairs, one from each number, until one runs out. What remains must be the difference, still standing in place inside the bigger number. If they are equal, nothing remains.</p>`,
+      hint: 'Check before you cross off. If you erase a mark on the left and then find the right number is already gone, put that mark back.' },
+    ru: { short: 'Что больше?', title: 'Что больше?',
+      text: `<p>Два числа через одну пустую секцию, и теперь больше может оказаться любое. Каретка стоит над самой левой меткой первого.</p>
+        <p>Вычёркивайте метки парами, по одной из каждого числа, пока одно из них не кончится. Должна остаться разность, на своём месте внутри большего числа. Если числа равны, не должно остаться ничего.</p>`,
+      hint: 'Проверяйте, прежде чем вычёркивать. Если вы стёрли метку слева, а правое число уже кончилось, верните метку на место.' },
+    tests: [[3, 1], [1, 3], [2, 2], [4, 2], [2, 5], [1, 1]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => L(`${n} vs ${k}`, `${n} и ${k}`) })),
+    check: (m, t) => {
+      const d = t.n - t.k;
+      const r = needBlock(m, Math.abs(d)); if (r) return r;
+      const [lo, hi] = d > 0 ? [0, t.n - 1] : [t.n + 1, t.n + t.k];
+      for (const x of m.tape) if (x < lo || x > hi) return L('The marks that remain should stand inside the bigger number’s original place.', 'Оставшиеся метки должны стоять на месте большего числа.');
+      return null;
+    },
+  },
+  {
+    id: 'lost', kind: 'program', par: 20,
+    en: { short: 'Lost mark', title: 'The lost mark',
+      text: `<p>There is one mark on the tape, but nobody knows on which side of the carriage it is, or how far away. The carriage stands on an empty cell. Find the mark and stop on it.</p>
+        <p>You may leave marks of your own as breadcrumbs, but the lost mark must still be there at the end.</p>`,
+      hint: 'Go back and forth, a little further each time. Your breadcrumbs always form one solid row around the start cell, so the first mark you meet just outside that row must be the lost one.' },
+    ru: { short: 'Потерянная метка', title: 'Потерянная метка',
+      text: `<p>На ленте одна метка, но неизвестно, с какой стороны от каретки и как далеко. Каретка стоит над пустой секцией. Найдите метку и остановитесь над ней.</p>
+        <p>Можно оставлять свои метки, как хлебные крошки, но потерянная метка должна остаться на месте.</p>`,
+      hint: 'Ходите туда-сюда, каждый раз чуть дальше. Ваши крошки всегда образуют сплошной ряд вокруг начальной секции, поэтому первая метка сразу за этим рядом и есть потерянная.' },
+    tests: [1, -1, 3, -4, 6, -6].map(d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
+    check: (m, t) => !m.tape.has(t.tape[0]) ? L('The lost mark was erased.', 'Потерянную метку стёрли.')
+      : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the lost mark is at cell', ru: 'потерянная метка в секции' }) : null,
+  },
+  {
+    id: 'multiply', kind: 'program', par: 27,
+    en: { short: 'Multiply', title: 'Multiplication',
+      text: `<p>Two numbers, <i>n</i> and <i>m</i>, separated by one empty cell. The carriage stands on the leftmost mark of <i>n</i>.</p>
+        <p>Leave their product: <i>n × m</i> marks in a row, anywhere, and nothing else on the tape.</p>`,
+      hint: 'For each mark of n, copy m into a new number further right, leaving one empty cell after m. To copy m without losing it, erase one of its marks, carry a mark over to the product, then come back and put the erased mark back. The hole tells you where you were. Clean up m at the end.' },
+    ru: { short: 'Умножение', title: 'Умножение',
+      text: `<p>Два числа, <i>n</i> и <i>m</i>, через одну пустую секцию. Каретка стоит над самой левой меткой <i>n</i>.</p>
+        <p>Оставьте их произведение: <i>n × m</i> меток подряд, где угодно, и больше ничего на ленте.</p>`,
+      hint: 'За каждую метку n скопируйте m в новое число правее, оставив после m одну пустую секцию. Чтобы скопировать m и не потерять его, сотрите одну его метку, отнесите метку в произведение, вернитесь и восстановите стёртую. Дырка показывает, где вы остановились. В конце сотрите m.' },
+    tests: [[1, 1], [2, 3], [3, 2], [1, 4], [3, 3]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}×${k}` })),
+    check: (m, t) => needBlock(m, t.n * t.k),
+  },
+  {
+    id: 'sandbox', kind: 'sandbox',
+    en: { short: 'Scratch paper', title: 'Scratch paper',
+      text: `<p>A free page. Click cells to mark them, click above a cell to move the carriage, and write any program you like.</p>` },
+    ru: { short: 'Черновик', title: 'Черновик',
+      text: `<p>Свободная страница. Нажимайте на секции, чтобы ставить и стирать метки, над секцией, чтобы переставить каретку, и пишите любую программу.</p>` },
+    starter: '1. ? 2; 4\n2. V 3\n3. → 1\n4. !',
+    test: { tape: [4, 5, 6], pos: 0 },
+  },
+];
+EX.forEach(e => { if (e.program) e.prog = textToProg(e.program); });
+let exNo = 0; EX.forEach(e => { if (e.kind === 'program' || e.kind === 'trace') e.no = ++exNo; });
+const tx = (e, k) => (e[lang] && e[lang][k]) ?? (e.en && e.en[k]);
+
+/* ================= tape view ================= */
+const CARRIAGE_SVG = '<svg viewBox="0 0 22 26" aria-hidden="true"><path d="M3 0h16v12l-8 13-8-13z"/></svg>';
+class TapeView {
+  constructor(el, opts = {}) {
+    this.el = el; this.opts = opts; this.start = null; this.tape = new Set(); this.pos = 0;
+    el.classList.add('tape'); if (opts.editable) el.classList.add('editable');
+    el.innerHTML = `<div class="slots"></div><div class="carriage">${CARRIAGE_SVG}</div><div class="row"></div><div class="idx"></div><div class="tape-fade"></div><div class="tape-fade l"></div>`;
+    this.slots = el.querySelector('.slots'); this.car = el.querySelector('.carriage');
+    this.row = el.querySelector('.row'); this.idx = el.querySelector('.idx');
+    this.row.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && this.opts.onCell) this.opts.onCell(+c.dataset.i); });
+    this.slots.addEventListener('click', e => { const c = e.target.closest('span'); if (c && this.opts.onSlot) this.opts.onSlot(+c.dataset.i); });
+    this.ro = new ResizeObserver(() => this.render(this.tape, this.pos, { keep: true }));
+    this.ro.observe(el);
+  }
+  cellW() { return parseFloat(getComputedStyle(this.el).getPropertyValue('--cell')) || 46; }
+  count() { return Math.max(5, Math.floor((this.el.clientWidth || 600) / (this.cellW() - 1.5))); }
+  center(tape, pos) {
+    const xs = [...tape, pos]; const lo = Math.min(...xs), hi = Math.max(...xs);
+    this.start = Math.round((lo + hi) / 2) - Math.floor(this.count() / 2);
+    if (pos < this.start + 1) this.start = pos - 1;
+  }
+  render(tape, pos, o = {}) {
+    this.tape = tape; this.pos = pos;
+    const cnt = this.count(); const w = this.cellW() - 1.5;
+    if (this.start == null || o.recenter) this.center(tape, pos);
+    let jumped = false;
+    if (pos < this.start + 1 || pos > this.start + cnt - 3) { this.start = pos - Math.floor(cnt / 2); jumped = true; }
+    let cells = '', idx = '', slots = '';
+    for (let i = this.start; i < this.start + cnt + 1; i++) {
+      const cls = ['cell']; if (i === pos) cls.push('here'); if (o.flash === i) cls.push('flash');
+      cells += `<div class="${cls.join(' ')}" data-i="${i}" ${this.opts.editable ? `role="button" aria-label="${L('Cell', 'Секция')} ${i}${tape.has(i) ? L(', marked', ', метка') : ''}"` : ''}>${tape.has(i) ? 'V' : ''}</div>`;
+      idx += `<span class="${i === 0 ? 'zero' : ''}">${i}</span>`;
+      slots += `<span data-i="${i}" ${this.opts.onSlot ? `title="${L('Put the carriage here', 'Поставить каретку сюда')}"` : ''}></span>`;
+    }
+    this.row.innerHTML = cells; this.idx.innerHTML = idx; this.slots.innerHTML = slots;
+    const x = (pos - this.start) * w;
+    if (jumped || o.recenter || o.keep) { this.car.style.transition = 'none'; this.car.style.transform = `translateX(${x}px)`; void this.car.offsetWidth; this.car.style.transition = ''; }
+    else this.car.style.transform = `translateX(${x}px)`;
+  }
+}
+
+/* ================= UI state ================= */
+const page = document.getElementById('page');
+let cur = null, prog = [], testIdx = 0, machine = null, timer = null;
+let tapeView = null, predView = null;
+let testResults = [], textMode = false, pred = null, traceAttempts = 0;
+
+function exById(id) { return EX.find(e => e.id === id) || EX[0]; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderChrome() {
+  document.documentElement.lang = lang;
+  document.getElementById('brand').innerHTML = `${L('Post Machine', 'Машина Поста')}<small>${L('An exercise book', 'Тетрадь для упражнений')}</small>`;
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  document.getElementById('marginFoot').innerHTML = `
+    <button class="linkish" id="resetProgress" type="button">${L('Erase all my grades', 'Стереть все мои оценки')}</button>
+    <span id="resetConfirm" hidden>${L('Sure?', 'Точно?')} <button class="linkish" id="resetYes" type="button">${L('Yes, erase', 'Да, стереть')}</button> · <button class="linkish" id="resetNo" type="button">${L('Keep', 'Оставить')}</button></span>`;
+  const rp = document.getElementById('resetProgress'), rc = document.getElementById('resetConfirm');
+  rp.onclick = () => { rp.hidden = true; rc.hidden = false; };
+  document.getElementById('resetNo').onclick = () => { rp.hidden = false; rc.hidden = true; };
+  document.getElementById('resetYes').onclick = () => { store.grades = {}; store.progs = {}; delete store.sandboxTape; save(); open(cur ? cur.id : 'intro'); renderChrome(); };
+}
+document.querySelector('.lang').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.lang === lang) return;
+  lang = b.dataset.lang; store.lang = lang; save();
+  renderChrome(); open(cur ? cur.id : 'intro', true);
+});
+
+function renderList() {
+  const ul = document.getElementById('exList');
+  ul.innerHTML = EX.map(e => {
+    const g = store.grades[e.id];
+    const sub = e.kind === 'trace' ? L('by hand', 'вручную') : e.kind === 'program' ? L(`par ${e.par}`, `в книге ${e.par}`) : '';
+    return `<li><button type="button" data-id="${e.id}" aria-current="${cur && cur.id === e.id}">
+      <span class="n">${e.no ? e.no + '.' : e.kind === 'intro' ? '§' : '∞'}</span>
+      <span class="t">${esc(tx(e, 'short'))}${sub ? `<i>${sub}</i>` : ''}</span>
+      <span class="g" aria-label="${g ? L('grade ', 'оценка ') + g.grade : L('not graded', 'без оценки')}">${g ? g.grade : ''}</span></button></li>`;
+  }).join('');
+}
+document.getElementById('exList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.id); });
+
+function stop() { if (timer) { clearInterval(timer); timer = null; } updateRunBtn(); }
+
+function open(id, keepScroll) {
+  stop();
+  cur = exById(id); store.cur = cur.id; save();
+  testIdx = 0; testResults = []; textMode = false; traceAttempts = 0; pred = null;
+  renderList();
+  if (cur.kind === 'intro') return renderIntro();
+  if (cur.kind === 'trace') prog = cur.prog.map(r => ({ ...r }));
+  else {
+    const saved = store.progs[cur.id];
+    prog = saved ? saved.map(r => ({ ...r })) : defaultProg();
+  }
+  if (cur.kind === 'sandbox' && store.sandboxTape) cur.test = { tape: store.sandboxTape.tape, pos: store.sandboxTape.pos };
+  renderExercise();
+  if (!keepScroll) window.scrollTo({ top: 0 });
+}
+function defaultProg() { return cur.starter ? textToProg(cur.starter) : [{ op: 'R', a: 2, b: null }, { op: 'S', a: null, b: null }]; }
+
+/* ---------- intro ---------- */
+function renderIntro() {
+  tapeView = null;
+  const g = n => `<span style="font-family:var(--f-hand);color:var(--red);font-size:23px">${n}</span>`;
+  page.innerHTML = `
+  <div><div class="eyebrow">${L('Before the exercises', 'Перед упражнениями')}</div><h1>${L('The Post machine', 'Машина Поста')}</h1></div>
+  <div class="foreword">${L(`
+    <p>In 1936 the mathematician Emil Post described a machine so simple that you can run it with a pencil. It has no memory, no numbers, no screen. It has a tape and a carriage, and that turns out to be enough to compute anything a computer can.</p>
+    <p>The tape is endless in both directions and divided into cells. Each cell is either empty or holds one mark. The carriage stands over one cell at a time. A program is a numbered list of instructions; the machine starts at instruction 1, and every instruction ends by naming the one to do next.</p>
+    <p>This workbook is a tribute to V. A. Uspensky’s little book <i>Машина Поста</i> (The Post Machine, 1979).</p>`, `
+    <p>В 1936 году математик Эмиль Пост описал машину настолько простую, что её можно выполнять карандашом. У неё нет памяти, нет чисел, нет экрана. Есть лента и каретка, и этого, оказывается, достаточно, чтобы вычислить всё, что может вычислить компьютер.</p>
+    <p>Лента бесконечна в обе стороны и разделена на секции. Каждая секция либо пуста, либо в ней стоит одна метка. Каретка стоит над одной секцией. Программа состоит из пронумерованных команд; машина начинает с команды 1, и каждая команда указывает, какую выполнять следующей.</p>
+    <p>Эта тетрадь написана в память о маленькой книжке В. А. Успенского «Машина Поста» (1979).</p>`)}
+  </div>
+  <div class="machine" style="max-width:760px"><div id="introTape"></div><p class="small">${L('A number <i>n</i> is written as <i>n</i> marks in a row. This tape holds 3 and 2.', 'Число <i>n</i> записывается как <i>n</i> меток подряд. На этой ленте записаны 3 и 2.')}</p></div>
+  <div class="bench" style="max-width:960px">
+    <div class="panel">
+      <h2>${L('The six instructions', 'Шесть команд')}</h2>
+      ${refTable()}
+    </div>
+    <div class="panel">
+      <h2>${L('How it breaks', 'Как она ломается')}</h2>
+      <div class="foreword">${L(`
+        <p>The machine stops properly only at <code>!</code>. It breaks if it is told to mark a cell that is already marked, or to erase a cell that is already empty. And some programs never stop at all.</p>
+        <p>Each exercise is graded the old way, in red pen. A working program gets a ${g(4)}; one as short as the book’s answer gets a ${g(5)}.</p>`, `
+        <p>Правильно машина останавливается только на <code>!</code>. Она ломается, если ей велят поставить метку туда, где метка уже есть, или стереть метку в пустой секции. А некоторые программы не останавливаются никогда.</p>
+        <p>Каждое упражнение оценивается по-старому, красной ручкой. Работающая программа получает ${g(4)}; программа не длиннее, чем в книге, получает ${g(5)}.</p>`)}
+      </div>
+    </div>
+  </div>
+  <p class="dedication">${L('For a twelve-year-old in Riga, 1984, who found a small book about this machine in a second-hand bookshop and ran its programs on squared paper.',
+    'Рига, 1984 год. Букинистический магазин в центре города, маленькая книжка об этой машине, двенадцать лет, карандаш и бумага в клетку.')}</p>
+  <div><button class="btn primary" id="begin" type="button">${L('Start exercise 1 →', 'К упражнению 1 →')}</button></div>`;
+  const tv = new TapeView(document.getElementById('introTape'));
+  tv.render(new Set([0, 1, 2, 4, 5]), 0, { recenter: true });
+  document.getElementById('begin').onclick = () => open('first');
+}
+function refTable() {
+  const rows = [
+    ['→ j', 'Move one cell right, then go to instruction <i>j</i>.', 'Сдвинуть каретку на одну секцию вправо и перейти к команде <i>j</i>.'],
+    ['← j', 'Move one cell left, then go to <i>j</i>.', 'Сдвинуть каретку на одну секцию влево и перейти к <i>j</i>.'],
+    ['V j', 'Put a mark in this cell, then go to <i>j</i>.', 'Поставить метку в эту секцию и перейти к <i>j</i>.'],
+    ['ξ j', 'Erase the mark in this cell, then go to <i>j</i>.', 'Стереть метку в этой секции и перейти к <i>j</i>.'],
+    ['? a; b', 'If this cell is empty go to <i>a</i>; if it is marked go to <i>b</i>.', 'Если секция пуста, перейти к <i>a</i>; если в ней метка, перейти к <i>b</i>.'],
+    ['!', 'Stop.', 'Стоп.'],
+  ];
+  return `<table class="ref"><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${L(r[1], r[2])}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- exercise ---------- */
+function tests() { return cur.tests || [cur.test]; }
+const countText = () => `${nIns(prog.length)}${cur.par ? L(` · the book needs ${cur.par}`, ` · в книге ${cur.par}`) : ''}`;
+
+function renderExercise() {
+  const isTrace = cur.kind === 'trace', isSand = cur.kind === 'sandbox';
+  const eyebrow = cur.no ? `${L('Exercise', 'Упражнение')} ${cur.no}${isTrace ? L(' · by hand', ' · вручную') : ''}` : L('Free page', 'Свободная страница');
+  const hint = tx(cur, 'hint');
+  page.innerHTML = `
+  <div>
+    <div class="eyebrow">${eyebrow}</div>
+    <h1>${esc(tx(cur, 'title'))}</h1>
+    <div class="task">${tx(cur, 'text')}</div>
+  </div>
+  ${hint ? `<details class="hint"><summary>${L('A hint from the margin', 'Подсказка на полях')}</summary><p>${hint}</p></details>` : ''}
+  <section class="machine" aria-label="${L('The machine', 'Машина')}">
+    ${isTrace || isSand ? '' : `<div class="tests" id="tests"></div>`}
+    ${isTrace ? `<div class="small" id="traceNote">${L('The starting tape. The run is hidden until you hand in your answer.', 'Исходная лента. Как работает программа, вы увидите, когда сдадите ответ.')}</div>` : ''}
+    <div id="tape"></div>
+    <div class="status" id="status"></div>
+    <div class="controls" id="controls">
+      <button class="btn" id="bStep" type="button">${L('Step', 'Шаг')}</button>
+      <button class="btn primary" id="bRun" type="button">${L('Run', 'Пуск')}</button>
+      <button class="btn" id="bReset" type="button">${L('Reset', 'Сброс')}</button>
+      ${isSand ? `<button class="btn" id="bClear" type="button">${L('Clear tape', 'Очистить ленту')}</button>` : ''}
+      <label class="speed" for="speed">${L('Speed', 'Скорость')} <input type="range" id="speed" min="1" max="10" value="${store.speed}"></label>
+    </div>
+  </section>
+  <div class="bench">
+    <section class="panel" aria-label="${L('Program', 'Программа')}">
+      <div class="panel-head"><h2>${isTrace ? L('The program', 'Программа') : L('Your program', 'Ваша программа')}</h2><span class="count" id="count"></span></div>
+      <div id="progWrap"></div>
+      ${isTrace ? '' : `<div class="prog-actions">
+        <button class="btn" id="bAdd" type="button">${L('+ Add instruction', '+ Добавить команду')}</button>
+        <button class="btn" id="bText" type="button">${L('Write as text', 'Писать текстом')}</button>
+        ${cur.kind === 'program' ? `<button class="btn" id="bClearProg" type="button">${L('Start over', 'Начать заново')}</button>` : ''}
+      </div>`}
+    </section>
+    <section class="panel" id="side"></section>
+  </div>
+  <section class="notes" aria-labelledby="notesHead">
+    <div class="panel-head"><h2 id="notesHead">${L('My notes', 'Мои заметки')}</h2><span class="saved" id="notesSaved">${L('Not graded. Kept in this browser, one page per exercise.', 'Не оценивается. Хранится в этом браузере, своя страница для каждого упражнения.')}</span></div>
+    <textarea id="notes" spellcheck="false" aria-labelledby="notesHead" placeholder="${L('Work out the idea before you write the program: what the carriage should do, which cells it checks, when it stops…', 'Продумайте идею, прежде чем писать программу: что делает каретка, какие секции проверяет, когда останавливается…')}"></textarea>
+  </section>`;
+
+  const notes = document.getElementById('notes');
+  notes.value = store.notes[cur.id] || '';
+  const fitNotes = () => {
+    // grow in whole ruled lines so the text always sits on the rules (no inner scrolling)
+    notes.style.height = '0px';
+    const lines = Math.max(6, Math.ceil((notes.scrollHeight - 38) / 34) + 1);
+    notes.style.height = (lines * 34 + 4 + 3) + 'px';
+  };
+  fitNotes();
+  let nt = null;
+  notes.addEventListener('input', () => {
+    fitNotes();
+    store.notes[cur.id] = notes.value;
+    clearTimeout(nt); nt = setTimeout(() => { save(); const s = document.getElementById('notesSaved'); if (s) s.textContent = L('Saved.', 'Сохранено.'); }, 400);
+  });
+
+  tapeView = new TapeView(document.getElementById('tape'), isSand ? {
+    editable: true,
+    onCell: i => { if (timer) return; const t = new Set(cur.test.tape); t.has(i) ? t.delete(i) : t.add(i); cur.test = { tape: [...t], pos: cur.test.pos }; store.sandboxTape = cur.test; save(); resetMachine(); },
+    onSlot: i => { if (timer) return; cur.test = { tape: cur.test.tape, pos: i }; store.sandboxTape = cur.test; save(); resetMachine(); },
+  } : {});
+
+  document.getElementById('bStep').onclick = () => { stop(); doStep(); };
+  document.getElementById('bRun').onclick = toggleRun;
+  document.getElementById('bReset').onclick = () => { stop(); resetMachine(); };
+  document.getElementById('speed').oninput = e => { store.speed = +e.target.value; save(); if (timer) { stop(); toggleRun(); } };
+  if (isSand) document.getElementById('bClear').onclick = () => { stop(); cur.test = { tape: [], pos: 0 }; store.sandboxTape = cur.test; save(); resetMachine(true); };
+  if (!isTrace) {
+    document.getElementById('bAdd').onclick = () => { if (textMode) return; prog.push({ op: 'R', a: prog.length + 2, b: null }); progChanged(true); focusRow(prog.length - 1); };
+    document.getElementById('bText').onclick = toggleText;
+    const cp = document.getElementById('bClearProg');
+    if (cp) cp.onclick = () => {
+      if (cp.dataset.armed) { prog = defaultProg(); textMode = false; progChanged(true); cp.textContent = L('Start over', 'Начать заново'); delete cp.dataset.armed; }
+      else { cp.dataset.armed = '1'; cp.textContent = L('Click again to erase', 'Нажмите ещё раз, чтобы стереть'); setTimeout(() => { if (cp.isConnected) { cp.textContent = L('Start over', 'Начать заново'); delete cp.dataset.armed; } }, 2500); }
+    };
+  }
+  if (isTrace) setRunEnabled(false);
+
+  renderTests();
+  renderProg();
+  renderSide();
+  resetMachine(true);
+}
+
+function setRunEnabled(on) { ['bStep', 'bRun', 'bReset'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !on; }); }
+const testLabel = (t, i) => t.label ? t.label() : `${L('tape', 'лента')} ${i + 1}`;
+
+function renderTests() {
+  const el = document.getElementById('tests'); if (!el) return;
+  el.innerHTML = `<span class="lbl">${L('Starting tapes:', 'Исходные ленты:')}</span>` + tests().map((t, i) => {
+    const r = testResults[i];
+    return `<button type="button" class="chip" data-i="${i}" aria-pressed="${i === testIdx}">${esc(testLabel(t, i))}${r === true ? '<span class="st pass">✓</span>' : r === false ? '<span class="st fail">✗</span>' : ''}</button>`;
+  }).join('');
+  el.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; stop(); testIdx = +b.dataset.i; renderTests(); resetMachine(true); };
+}
+
+function resetMachine(recenter) {
+  const t = tests()[testIdx];
+  machine = new Machine(prog, t.tape, t.pos);
+  tapeView.render(machine.tape, machine.pos, { recenter: recenter || cur.kind === 'sandbox' });
+  showStatus(); highlightRow(); markInvalid();
+}
+
+function doStep() {
+  if (!machine) return;
+  if (machine.status !== 'running') { resetMachine(); if (machine.status !== 'running') return; }
+  const before = new Set(machine.tape);
+  machine.step();
+  let flash = null;
+  if (machine.lastPos != null && before.has(machine.lastPos) !== machine.tape.has(machine.lastPos)) flash = machine.lastPos;
+  tapeView.render(machine.tape, machine.pos, { flash });
+  highlightRow(); showStatus();
+  if (machine.status !== 'running') { stop(); onFinished(); }
+}
+
+function toggleRun() {
+  if (timer) { stop(); return; }
+  if (!machine || machine.status !== 'running') resetMachine();
+  if (machine.status !== 'running') return;
+  const sp = store.speed; const delay = Math.round(900 / Math.pow(1.7, sp - 1));
+  timer = setInterval(() => {
+    const burst = sp >= 9 ? (sp === 10 ? 25 : 6) : 1;
+    for (let i = 0; i < burst && machine.status === 'running'; i++) {
+      if (i < burst - 1) machine.step(); else doStep();
+    }
+    if (machine.status !== 'running' && timer) { tapeView.render(machine.tape, machine.pos); highlightRow(); showStatus(); stop(); onFinished(); }
+  }, Math.max(16, delay));
+  updateRunBtn();
+}
+function updateRunBtn() { const b = document.getElementById('bRun'); if (b) b.textContent = timer ? L('Pause', 'Пауза') : L('Run', 'Пуск'); }
+
+function onFinished() {
+  if (cur.kind !== 'program') return;
+  const t = tests()[testIdx];
+  const res = haltMsg(machine) || cur.check(machine, t);
+  testResults[testIdx] = !res;
+  renderTests();
+  showStatus(res);
+}
+
+function showStatus(checkMsg) {
+  const el = document.getElementById('status'); if (!el || !machine) return;
+  const m = machine;
+  const state = m.status === 'running' ? (m.steps ? L('running', 'работает') : L('ready', 'готова'))
+    : m.status === 'halt' ? L('stopped at !', 'остановилась на !') : m.status === 'loop' ? L('never stops', 'не останавливается') : L('broken', 'сломалась');
+  let msg = '';
+  if (m.status === 'error') msg = `<span class="msg bad">${esc(m.err)}</span>`;
+  else if (m.status === 'loop') msg = `<span class="msg bad">${esc(haltMsg(m))}</span>`;
+  else if (m.status === 'halt' && cur.kind === 'program') {
+    msg = checkMsg ? `<span class="msg bad">✗ ${esc(checkMsg)}</span>` : `<span class="msg good">✓ ${L('Correct on this tape.', 'На этой ленте верно.')}</span>`;
+  }
+  el.innerHTML = `<span><span class="k">${L('Instruction', 'Команда')}</span> <span class="v">${m.pc ?? '–'}</span></span>
+    <span><span class="k">${L('Steps', 'Шагов')}</span> <span class="v">${m.steps}</span></span>
+    <span><span class="k">${L('Carriage at', 'Каретка над')}</span> <span class="v">${m.pos}</span></span>
+    <span><span class="k">${L('State', 'Состояние')}</span> <span class="v">${state}</span></span>${msg}`;
+}
+
+/* ---------- program editor ---------- */
+function renderProg() {
+  const wrap = document.getElementById('progWrap');
+  document.getElementById('count').textContent = countText();
+  if (cur.kind === 'trace') {
+    wrap.innerHTML = `<div class="prog readonly">${prog.map((r, i) => `<div class="prow" data-row="${i}"><span class="no">${i + 1}.</span><span class="ins">${esc(fmtIns(r))}</span></div>`).join('')}</div>`;
+    return;
+  }
+  if (textMode) {
+    wrap.innerHTML = `<textarea class="progtext" id="progText" spellcheck="false" aria-label="${L('Program as text', 'Программа текстом')}">${esc(progToText(prog))}</textarea>
+      <p class="small" id="textErr">${L('One instruction per line, like <span class="mono">3. ? 4; 1</span>. You can type <span class="mono">&gt; &lt; v x ? !</span> for the symbols.', 'По одной команде в строке, например <span class="mono">3. ? 4; 1</span>. Вместо символов можно печатать <span class="mono">&gt; &lt; v x ? !</span>.')}</p>`;
+    const ta = document.getElementById('progText');
+    ta.oninput = () => {
+      const err = document.getElementById('textErr');
+      try { prog = textToProg(ta.value); err.style.color = ''; err.textContent = L(`Reads as ${nIns(prog.length)}.`, `Получилось: ${nIns(prog.length)}.`); progChanged(false); }
+      catch (e) { err.style.color = 'var(--red)'; err.textContent = e.message; }
+    };
+    return;
+  }
+  wrap.innerHTML = `<div class="prog">${prog.map((r, i) => rowHtml(r, i)).join('')}</div>`;
+  wrap.querySelectorAll('select').forEach(s => s.onchange = e => {
+    const i = +e.target.dataset.row; const r = prog[i]; const op = e.target.value;
+    if (op === 'S') { r.a = null; r.b = null; }
+    else if (op === 'Q') { if (r.a == null) r.a = i + 2; if (r.b == null) r.b = i + 2; }
+    else if (r.a == null) r.a = i + 2;
+    r.op = op; progChanged(true); focusRow(i);
+  });
+  wrap.querySelectorAll('input[type=number]').forEach(inp => inp.oninput = e => {
+    const i = +e.target.dataset.row, k = e.target.dataset.k; const v = e.target.value.trim();
+    prog[i][k] = v === '' ? null : parseInt(v, 10);
+    progChanged(false);
+  });
+  wrap.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.row;
+    if (b.dataset.act === 'del') deleteRow(i); else insertRow(i);
+  });
+}
+function rowHtml(r, i) {
+  const opts = OP_ORDER.map(o => `<option value="${o}" ${o === r.op ? 'selected' : ''} title="${OPS[o][lang]}">${OPS[o].sym}</option>`).join('');
+  const no = i + 1;
+  const num = (k, v, label) => `<input type="number" min="1" id="r${i}${k}" data-row="${i}" data-k="${k}" value="${v ?? ''}" aria-label="${label}">`;
+  let args = '';
+  if (r.op === 'Q') args = `<label for="r${i}a">${L('empty→', 'пусто→')}</label>${num('a', r.a, L(`Instruction ${no}: next if empty`, `Команда ${no}: следующая, если пусто`))}<label for="r${i}b">${L('marked→', 'метка→')}</label>${num('b', r.b, L(`Instruction ${no}: next if marked`, `Команда ${no}: следующая, если метка`))}`;
+  else if (r.op !== 'S') args = num('a', r.a, L(`Instruction ${no}: next instruction`, `Команда ${no}: следующая команда`));
+  else args = `<label>${L('stop', 'стоп')}</label>`;
+  return `<div class="prow" data-row="${i}"><span class="no">${no}.</span>
+    <select id="r${i}op" data-row="${i}" aria-label="${L(`Instruction ${no} command`, `Команда ${no}`)}">${opts}</select>
+    <span class="args">${args}</span>
+    <span class="tools"><button type="button" class="icon-btn" data-act="ins" data-row="${i}" title="${L('Insert an instruction above', 'Вставить команду выше')}" aria-label="${L('Insert above', 'Вставить выше')} ${no}">⤒</button><button type="button" class="icon-btn" data-act="del" data-row="${i}" title="${L('Delete this instruction', 'Удалить команду')}" aria-label="${L('Delete instruction', 'Удалить команду')} ${no}">✕</button></span></div>`;
+}
+function renumber(fn) { prog.forEach(r => { ['a', 'b'].forEach(k => { if (r[k] != null) r[k] = fn(r[k]); }); }); }
+function insertRow(i) {
+  renumber(j => j >= i + 1 ? j + 1 : j);
+  prog.splice(i, 0, { op: 'R', a: i + 2, b: null });
+  progChanged(true); focusRow(i);
+}
+function deleteRow(i) {
+  prog.splice(i, 1);
+  renumber(j => j > i + 1 ? j - 1 : j);
+  progChanged(true);
+}
+function focusRow(i) { const el = document.getElementById(`r${i}op`); if (el) el.focus(); }
+function toggleText() {
+  textMode = !textMode;
+  document.getElementById('bText').textContent = textMode ? L('Back to the table', 'Вернуться к таблице') : L('Write as text', 'Писать текстом');
+  document.getElementById('bAdd').disabled = textMode;
+  renderProg();
+}
+function progChanged(rerender) {
+  stop();
+  if (cur.kind !== 'trace') { store.progs[cur.id] = prog.map(r => ({ ...r })); save(); }
+  if (rerender && !textMode) renderProg();
+  else document.getElementById('count').textContent = countText();
+  testResults = []; renderTests();
+  resetMachine();
+}
+function highlightRow() {
+  document.querySelectorAll('.prow').forEach(r => r.classList.toggle('cur', !!machine && machine.status !== 'error' && machine.pc === +r.dataset.row + 1));
+}
+function markInvalid() {
+  document.querySelectorAll('.prow input.bad').forEach(x => x.classList.remove('bad'));
+  if (machine && machine.invalid && machine.invalid.row != null) {
+    const el = document.getElementById(`r${machine.invalid.row}${machine.invalid.field}`);
+    if (el) el.classList.add('bad');
+  }
+}
+
+/* ---------- side panel ---------- */
+const refDetails = () => `<details><summary class="small" style="cursor:pointer">${L('The six instructions', 'Шесть команд')}</summary>${refTable()}</details>`;
+function renderSide() {
+  const side = document.getElementById('side');
+  if (cur.kind === 'program') {
+    const g = store.grades[cur.id];
+    side.innerHTML = `<h2>${L('Hand it in', 'Сдать работу')}</h2>
+      <p class="small">${L('Your program runs on every starting tape. The teacher grades it in red pen.', 'Программа запускается на всех исходных лентах. Учитель ставит оценку красной ручкой.')}</p>
+      <div><button class="btn red primary" id="bHand" type="button">${L('Hand in for grading', 'Сдать на проверку')}</button></div>
+      <div id="gradeBox">${g ? gradeHtml(g.grade, L(`Your best: ${nIns(g.size)}.`, `Ваш лучший результат: ${nIns(g.size)}.`), '') : ''}</div>
+      ${refDetails()}`;
+    document.getElementById('bHand').onclick = handIn;
+  } else if (cur.kind === 'trace') {
+    side.innerHTML = `<h2>${L('Your answer', 'Ваш ответ')}</h2>
+      <div class="predict-opts" role="radiogroup" aria-label="${L('What happens', 'Что произойдёт')}">
+        <label><input type="radio" name="outcome" value="halt" checked> ${L('It stops at <code>!</code>, leaving this tape:', 'Остановится на <code>!</code>, и лента будет такой:')}</label>
+      </div>
+      <div class="machine" style="padding:10px 12px"><div id="predTape"></div></div>
+      <div class="predict-opts">
+        <label><input type="radio" name="outcome" value="error"> ${L('It breaks', 'Сломается')}</label>
+        <label><input type="radio" name="outcome" value="loop"> ${L('It never stops', 'Никогда не остановится')}</label>
+      </div>
+      <div class="controls"><button class="btn red primary" id="bCheck" type="button">${L('Hand in the answer', 'Сдать ответ')}</button><button class="btn" id="bPredReset" type="button">${L('Copy the starting tape', 'Скопировать исходную ленту')}</button></div>
+      <div id="gradeBox"></div>
+      ${refDetails()}`;
+    const t = cur.test;
+    pred = { tape: new Set(t.tape), pos: t.pos };
+    predView = new TapeView(document.getElementById('predTape'), {
+      editable: true,
+      onCell: i => { pred.tape.has(i) ? pred.tape.delete(i) : pred.tape.add(i); selectHalt(); predView.render(pred.tape, pred.pos); },
+      onSlot: i => { pred.pos = i; selectHalt(); predView.render(pred.tape, pred.pos); },
+    });
+    predView.render(pred.tape, pred.pos, { recenter: true });
+    predView.start = Math.min(predView.start, -2);
+    predView.render(pred.tape, pred.pos);
+    document.getElementById('bPredReset').onclick = () => { pred = { tape: new Set(t.tape), pos: t.pos }; predView.render(pred.tape, pred.pos); };
+    document.getElementById('bCheck').onclick = checkTrace;
+    const g = store.grades[cur.id];
+    if (g) document.getElementById('gradeBox').innerHTML = gradeHtml(g.grade, L('Already graded. Try it again if you like.', 'Уже оценено. Можно попробовать ещё раз.'), '');
+  } else {
+    side.innerHTML = `<h2>${L('Reference', 'Справка')}</h2>${refTable()}
+      <p class="small">${L('Click cells on the tape to mark or clear them. Click just above a cell to move the carriage there. Your page is kept in this browser.', 'Нажимайте на секции, чтобы ставить и стирать метки. Нажмите над секцией, чтобы переставить туда каретку. Страница сохраняется в этом браузере.')}</p>`;
+  }
+}
+function selectHalt() { const r = document.querySelector('input[name=outcome][value=halt]'); if (r) r.checked = true; }
+
+function gradeHtml(grade, remark, sub, pop) {
+  return `<div class="grade"><div class="stamp${pop ? ' pop' : ''}" aria-label="${L('Grade', 'Оценка')} ${grade}">${grade}</div><div class="remark">${esc(remark)}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+}
+function bindNext() { const nx = document.getElementById('goNext'); if (nx) nx.onclick = () => open(nx.dataset.id); }
+function nextLink() {
+  const nx = EX[EX.indexOf(cur) + 1];
+  return nx ? `<br><button class="linkish" id="goNext" type="button" data-id="${nx.id}" style="font-size:16px;margin-top:6px">${L('Next', 'Дальше')}: ${esc(tx(nx, 'title'))} →</button>` : '';
+}
+
+function handIn() {
+  stop();
+  const ts = tests();
+  const v = validate(prog);
+  const box = document.getElementById('gradeBox');
+  if (v) { resetMachine(); box.innerHTML = gradeHtml('2', L('This can’t be run yet.', 'Это пока нельзя запустить.'), esc(v.msg), true); return; }
+  let firstFail = -1, failMsg = '', totalSteps = 0;
+  testResults = ts.map((t, i) => {
+    const m = new Machine(prog, t.tape, t.pos).runToEnd();
+    totalSteps += m.steps;
+    const r = haltMsg(m) || cur.check(m, t);
+    if (r && firstFail < 0) { firstFail = i; failMsg = r; }
+    return !r;
+  });
+  if (firstFail >= 0) {
+    testIdx = firstFail; renderTests(); resetMachine(true);
+    const lbl = esc(testLabel(ts[firstFail], firstFail));
+    box.innerHTML = gradeHtml('2', L('See me after class.', 'Зайди после уроков.'),
+      L(`It fails on the tape “${lbl}”: ${esc(failMsg)} Press Run to watch what happens.`, `Не работает на ленте «${lbl}»: ${esc(failMsg)} Нажмите «Пуск», чтобы посмотреть, что происходит.`), true);
+    return;
+  }
+  renderTests();
+  const size = prog.length;
+  const grade = size <= cur.par ? '5' : '4';
+  const prev = store.grades[cur.id];
+  if (!prev || +grade > +prev.grade || (grade === prev.grade && size < prev.size)) { store.grades[cur.id] = { grade, size }; save(); renderList(); }
+  const remark = grade === '5' ? (size < cur.par ? L('Shorter than the book! Excellent.', 'Короче, чем в книге! Отлично.') : L('Excellent.', 'Отлично.')) : L('Good. It works.', 'Хорошо. Работает.');
+  const sub = grade === '5'
+    ? L(`${nIns(size)}, ${nSteps(totalSteps)} over all ${ts.length} tape${ts.length === 1 ? '' : 's'}.`, `Команд: ${size}. Шагов на всех лентах: ${totalSteps}.`)
+    : L(`${nIns(size)}. The book’s answer uses ${cur.par}. Can you find it?`, `Команд: ${size}. В книге ${cur.par}. Найдёте решение короче?`);
+  box.innerHTML = gradeHtml(grade, remark, sub + nextLink(), true);
+  bindNext();
+}
+
+function checkTrace() {
+  const t = cur.test;
+  const m = new Machine(prog, t.tape, t.pos).runToEnd();
+  const outcome = document.querySelector('input[name=outcome]:checked').value;
+  const actual = m.status;
+  let ok = outcome === actual;
+  if (ok && actual === 'halt') ok = sameSet(pred.tape, m.tape) && pred.pos === m.pos;
+  traceAttempts++;
+  const box = document.getElementById('gradeBox');
+  const watch = L(' Press Run above to watch it.', ' Нажмите «Пуск» выше, чтобы посмотреть.');
+  if (ok) {
+    const grade = traceAttempts === 1 ? '5' : '4';
+    const prev = store.grades[cur.id];
+    if (!prev || +grade > +prev.grade) { store.grades[cur.id] = { grade, size: 0 }; save(); renderList(); }
+    const why = actual === 'halt' ? L(`It stops after ${nSteps(m.steps)} with the carriage over cell ${m.pos}.`, `Она останавливается через ${nSteps(m.steps)}, каретка над секцией ${m.pos}.`)
+      : actual === 'loop' ? (cur.loopWhy ? cur.loopWhy[lang] : haltMsg(m)) : esc(m.err);
+    box.innerHTML = gradeHtml(grade, grade === '5' ? L('Right, first time. Excellent.', 'Верно с первого раза. Отлично.') : L('Right.', 'Верно.'), why + watch + nextLink(), true);
+    bindNext();
+  } else {
+    let why;
+    if (outcome !== actual) why = outcome === 'halt' ? L('It doesn’t stop the way you think.', 'Она не останавливается так, как вы думаете.') : outcome === 'error' ? L('It doesn’t break.', 'Она не ломается.') : L('It does stop.', 'Она останавливается.');
+    else if (!sameSet(pred.tape, m.tape)) why = L('It stops, but your tape doesn’t match.', 'Она останавливается, но лента не совпадает с вашей.');
+    else why = L('The tape is right, but the carriage ends somewhere else.', 'Лента верная, но каретка оказывается в другом месте.');
+    box.innerHTML = gradeHtml('3', L('Not quite.', 'Не совсем.'), why + L(' Run it above, step by step, and compare with your paper.', ' Выполните её выше по шагам и сравните со своими записями.'), true);
+  }
+  setRunEnabled(true);
+  const note = document.getElementById('traceNote'); if (note) note.textContent = L('Now you can watch the real run.', 'Теперь можно посмотреть, как всё было на самом деле.');
+  resetMachine(true);
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!cur || cur.kind === 'intro') return;
+  const b = id => { const x = document.getElementById(id); return x && !x.disabled ? x : null; };
+  if (e.key === 's' && b('bStep')) { e.preventDefault(); b('bStep').click(); }
+  if (e.key === 'r' && b('bRun')) { e.preventDefault(); b('bRun').click(); }
+});
+
+window.__postMachine = { Machine, textToProg, EX };
+renderChrome();
+open(store.cur || 'intro');
+})();
+</script>
+
+</body>
+</html>
