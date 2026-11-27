@@ -29,3 +29,6 @@ An endless tape of cells, each empty or marked, and a carriage over one cell. A 
 - `post-machine.html` is the source of the game: one self-contained file.
 - `index.html` is generated from it by `./build.sh` and is what GitHub Pages serves.
 - `setting.md` is the original idea for the game.
+
+## License
+[MIT](LICENSE). The Google Fonts the page loads keep their own licence (SIL OFL).
