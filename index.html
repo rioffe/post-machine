@@ -168,6 +168,10 @@ details.hint p { margin: 6px 0 0; }
 .speed { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; color: var(--muted); margin-left: auto; }
 .speed input { width: 120px; accent-color: var(--ink); }
 
+.keys { font-size: 14px; color: var(--muted); margin-left: 6px; }
+.keys kbd { font-family: var(--f-mono); border: 1px solid var(--ink-soft); border-radius: 3px; padding: 0 5px; }
+@media (hover: none) { .keys { display: none; } }
+
 /* ---------- workbench ---------- */
 .bench { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 30px; align-items: start; }
 .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -287,9 +291,9 @@ textarea.progtext {
 
 /* ================= language ================= */
 const KEY = 'post-machine-workbook-v1';
-let store = { grades: {}, progs: {}, notes: {}, cur: 'intro', speed: 5, lang: null };
+let store = { grades: {}, progs: {}, best: {}, traces: {}, notes: {}, cur: 'intro', speed: 5, lang: null };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) store = Object.assign(store, s); } catch (e) {}
-if (!store.notes) store.notes = {};
+for (const k of ['grades', 'progs', 'best', 'traces', 'notes']) if (!store[k]) store[k] = {};
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 let lang = store.lang || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
 const L = (en, ru) => lang === 'ru' ? ru : en;
@@ -412,6 +416,9 @@ function needBlock(m, n, keep) {
 const tapeChanged = () => L('The tape changed. Only walk, don’t write.', 'Лента изменилась. Только идите, ничего не пишите.');
 const stoppedAt = (p, want, what) => L(`The carriage stopped over cell ${p}; ${what.en} ${want}.`, `Каретка остановилась над секцией ${p}, а ${what.ru} ${want}.`);
 
+// Starting tapes for an exercise: the shown ones, plus ones only the teacher uses when grading.
+const tapes = (shown, hidden, make) => ({ tests: shown.map(make), hidden: hidden.map(make) });
+
 /* ================= exercises ================= */
 const EX = [
   { id: 'intro', kind: 'intro', en: { short: 'Foreword', title: 'Foreword' }, ru: { short: 'Предисловие', title: 'Предисловие' } },
@@ -450,7 +457,7 @@ const EX = [
       text: `<p>Число <i>n</i> записано на ленте как <i>n</i> меток подряд. Каретка стоит над самой левой меткой, но программа не знает, какой длины число.</p>
         <p>Увеличьте число на единицу. Старые метки должны остаться на месте.</p>`,
       hint: 'Нигде не сказано, что новая метка должна быть справа.' },
-    tests: [1, 2, 3, 5].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    ...tapes([1, 2, 3, 5], [4, 7, 10], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => needBlock(m, t.tape.length + 1, t.tape),
   },
   {
@@ -474,7 +481,7 @@ const EX = [
       text: `<p>Где-то справа от каретки есть одна метка. Неизвестно, как далеко. Дойдите до неё и остановитесь над ней. Ленту не меняйте.</p>
         <p>Тут пригодится <code>?</code>: команда <code>? a; b</code> переходит к <i>a</i>, если секция пуста, и к <i>b</i>, если в ней метка.</p>`,
       hint: 'Ходить может цикл из двух команд. Третья команда останавливает машину.' },
-    tests: [1, 2, 4, 7].map(d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
+    ...tapes([1, 2, 4, 7], [3, 5, 6, 11], d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
     check: (m, t) => !sameSet(m.tape, t.tape) ? tapeChanged()
       : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the mark is at cell', ru: 'метка в секции' }) : null,
   },
@@ -484,7 +491,7 @@ const EX = [
       text: `<p>The carriage stands on the leftmost mark of a number. Walk right and stop on the first empty cell after the number. Leave the tape as it is.</p>` },
     ru: { short: 'За число', title: 'Пройти за число',
       text: `<p>Каретка стоит над самой левой меткой числа. Идите вправо и остановитесь над первой пустой секцией после числа. Ленту не меняйте.</p>` },
-    tests: [1, 2, 3, 6].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    ...tapes([1, 2, 3, 6], [4, 5, 9], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => !sameSet(m.tape, t.tape) ? tapeChanged()
       : m.pos !== t.tape.length ? stoppedAt(m.pos, t.tape.length, { en: 'the first empty cell is', ru: 'первая пустая секция:' }) : null,
   },
@@ -496,7 +503,7 @@ const EX = [
     ru: { short: 'Стереть число', title: 'Стереть число',
       text: `<p>Каретка стоит над самой левой меткой числа. Сотрите всё число, чтобы лента стала чистой.</p>
         <p>Осторожно: <code>ξ</code> над пустой секцией ломает машину.</p>` },
-    tests: [1, 2, 4].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    ...tapes([1, 2, 4], [3, 5, 6, 9], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: m => m.tape.size ? L(`${nMarks(m.tape.size)} still on the tape.`, `На ленте ещё осталось меток: ${m.tape.size}.`) : null,
   },
   {
@@ -515,7 +522,7 @@ const EX = [
       text: `<p>The carriage stands on an empty cell. Somewhere to its right is a number. Make it one bigger, keeping the old marks in place.</p>` },
     ru: { short: 'Плюс один издалека', title: 'Плюс один издалека',
       text: `<p>Каретка стоит над пустой секцией. Где-то справа записано число. Увеличьте его на единицу, не сдвигая старые метки.</p>` },
-    tests: [[1, 2], [3, 1], [5, 3]].map(([d, n]) => ({ tape: block(d, n), pos: 0, label: () => L(`${d} away, n=${n}`, `через ${d}, n=${n}`) })),
+    ...tapes([[1, 2], [3, 1], [5, 3]], [[2, 1], [4, 4], [7, 2]], ([d, n]) => ({ tape: block(d, n), pos: 0, label: () => L(`${d} away, n=${n}`, `через ${d}, n=${n}`) })),
     check: (m, t) => needBlock(m, t.tape.length + 1, t.tape),
   },
   {
@@ -528,7 +535,7 @@ const EX = [
       text: `<p>На ленте два числа, между ними одна пустая секция. Каретка стоит над самой левой меткой первого числа.</p>
         <p>Оставьте их сумму: <i>n + m</i> меток подряд. Где именно, неважно.</p>`,
       hint: 'Заполните промежуток, а потом уберите одну метку с другого конца.' },
-    tests: [[1, 1], [2, 3], [4, 2], [1, 3]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, label: () => `${n}+${k}` })),
+    ...tapes([[1, 1], [2, 3], [4, 2], [1, 3]], [[3, 1], [2, 2], [3, 5], [6, 4]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, label: () => `${n}+${k}` })),
     check: (m, t) => needBlock(m, t.tape.length),
   },
   {
@@ -539,7 +546,7 @@ const EX = [
     ru: { short: 'Любой промежуток', title: 'Сложение с любым промежутком',
       text: `<p>Та же сумма, но промежуток между числами может быть любой ширины. Каретка стоит над самой левой меткой первого числа.</p>`,
       hint: 'Сдвиньте первое число на одну секцию вправо: сотрите его левый конец и поставьте метку после правого. Повторяйте, пока числа не сомкнутся.' },
-    tests: [[1, 1, 1], [2, 2, 3], [3, 1, 2], [1, 4, 5]].map(([n, k, g]) => ({ tape: [...block(0, n), ...block(n + g, k)], pos: 0, label: () => L(`${n}+${k}, gap ${g}`, `${n}+${k}, промежуток ${g}`) })),
+    ...tapes([[1, 1, 1], [2, 2, 3], [3, 1, 2], [1, 4, 5]], [[1, 1, 2], [4, 3, 1], [2, 5, 4], [3, 2, 7]], ([n, k, g]) => ({ tape: [...block(0, n), ...block(n + g, k)], pos: 0, label: () => L(`${n}+${k}, gap ${g}`, `${n}+${k}, промежуток ${g}`) })),
     check: (m, t) => needBlock(m, t.tape.length),
   },
   {
@@ -559,7 +566,7 @@ const EX = [
     ru: { short: 'Удвоение', title: 'Удвоение',
       text: `<p>Каретка стоит над самой левой меткой числа <i>n</i>. Оставьте <i>2n</i> меток подряд, где угодно на ленте.</p>`,
       hint: 'Заберите одну метку с левого края числа, перенесите её через пустую секцию и положите две метки в новое число справа. Вернитесь и повторяйте, пока исходное число не кончится.' },
-    tests: [1, 2, 3, 4].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    ...tapes([1, 2, 3, 4], [5, 6, 7], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => needBlock(m, t.tape.length * 2),
   },
   {
@@ -572,11 +579,11 @@ const EX = [
       text: `<p>Снова два числа через одну пустую секцию: слева <i>n</i>, справа <i>m</i>, причём <i>n</i> не меньше <i>m</i>. Каретка стоит над самой левой меткой <i>n</i>.</p>
         <p>Оставьте <i>n − m</i> меток подряд, где угодно. Если числа равны, лента должна стать чистой.</p>`,
       hint: 'За один проход вычёркивайте по метке из каждого числа: одну с левого края n, одну с правого края m. Остановитесь, когда m кончится.' },
-    tests: [[3, 1], [4, 2], [2, 2], [5, 3], [1, 1]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}−${k}` })),
+    ...tapes([[3, 1], [4, 2], [2, 2], [5, 3], [1, 1]], [[3, 2], [3, 3], [5, 1], [7, 4]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}−${k}` })),
     check: (m, t) => needBlock(m, t.n - t.k),
   },
   {
-    id: 'compare', kind: 'program', par: 20,
+    id: 'compare', kind: 'program', par: 17,
     en: { short: 'Which is bigger?', title: 'Which is bigger?',
       text: `<p>Two numbers, separated by one empty cell, and this time either one can be bigger. The carriage stands on the leftmost mark of the first.</p>
         <p>Cross marks off in pairs, one from each number, until one runs out. What remains must be the difference, still standing in place inside the bigger number. If they are equal, nothing remains.</p>`,
@@ -585,7 +592,7 @@ const EX = [
       text: `<p>Два числа через одну пустую секцию, и теперь больше может оказаться любое. Каретка стоит над самой левой меткой первого.</p>
         <p>Вычёркивайте метки парами, по одной из каждого числа, пока одно из них не кончится. Должна остаться разность, на своём месте внутри большего числа. Если числа равны, не должно остаться ничего.</p>`,
       hint: 'Проверяйте, прежде чем вычёркивать. Если вы стёрли метку слева, а правое число уже кончилось, верните метку на место.' },
-    tests: [[3, 1], [1, 3], [2, 2], [4, 2], [2, 5], [1, 1]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => L(`${n} vs ${k}`, `${n} и ${k}`) })),
+    ...tapes([[3, 1], [1, 3], [2, 2], [4, 2], [2, 5], [1, 1]], [[1, 2], [3, 3], [5, 2], [3, 7], [6, 5]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => L(`${n} vs ${k}`, `${n} и ${k}`) })),
     check: (m, t) => {
       const d = t.n - t.k;
       const r = needBlock(m, Math.abs(d)); if (r) return r;
@@ -595,7 +602,7 @@ const EX = [
     },
   },
   {
-    id: 'lost', kind: 'program', par: 20,
+    id: 'lost', kind: 'program', par: 16,
     en: { short: 'Lost mark', title: 'The lost mark',
       text: `<p>There is one mark on the tape, but nobody knows on which side of the carriage it is, or how far away. The carriage stands on an empty cell. Find the mark and stop on it.</p>
         <p>You may leave marks of your own as breadcrumbs, but the lost mark must still be there at the end.</p>`,
@@ -604,7 +611,7 @@ const EX = [
       text: `<p>На ленте одна метка, но неизвестно, с какой стороны от каретки и как далеко. Каретка стоит над пустой секцией. Найдите метку и остановитесь над ней.</p>
         <p>Можно оставлять свои метки, как хлебные крошки, но потерянная метка должна остаться на месте.</p>`,
       hint: 'Ходите туда-сюда, каждый раз чуть дальше. Ваши крошки всегда образуют сплошной ряд вокруг начальной секции, поэтому первая метка сразу за этим рядом и есть потерянная.' },
-    tests: [1, -1, 3, -4, 6, -6].map(d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
+    ...tapes([1, -1, 3, -4, 6, -6], [2, -2, -3, 5, -7, 9], d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
     check: (m, t) => !m.tape.has(t.tape[0]) ? L('The lost mark was erased.', 'Потерянную метку стёрли.')
       : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the lost mark is at cell', ru: 'потерянная метка в секции' }) : null,
   },
@@ -618,7 +625,7 @@ const EX = [
       text: `<p>Два числа, <i>n</i> и <i>m</i>, через одну пустую секцию. Каретка стоит над самой левой меткой <i>n</i>.</p>
         <p>Оставьте их произведение: <i>n × m</i> меток подряд, где угодно, и больше ничего на ленте.</p>`,
       hint: 'За каждую метку n скопируйте m в новое число правее, оставив после m одну пустую секцию. Чтобы скопировать m и не потерять его, сотрите одну его метку, отнесите метку в произведение, вернитесь и восстановите стёртую. Дырка показывает, где вы остановились. В конце сотрите m.' },
-    tests: [[1, 1], [2, 3], [3, 2], [1, 4], [3, 3]].map(([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}×${k}` })),
+    ...tapes([[1, 1], [2, 3], [3, 2], [1, 4], [3, 3]], [[2, 1], [2, 2], [4, 2], [2, 5], [4, 3]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}×${k}` })),
     check: (m, t) => needBlock(m, t.n * t.k),
   },
   {
@@ -680,7 +687,7 @@ class TapeView {
 const page = document.getElementById('page');
 let cur = null, prog = [], testIdx = 0, machine = null, timer = null;
 let tapeView = null, predView = null;
-let testResults = [], textMode = false, pred = null, traceAttempts = 0;
+let testResults = [], textMode = false, textErr = null, pred = null;
 
 function exById(id) { return EX.find(e => e.id === id) || EX[0]; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -691,11 +698,11 @@ function renderChrome() {
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   document.getElementById('marginFoot').innerHTML = `
     <button class="linkish" id="resetProgress" type="button">${L('Erase all my grades', 'Стереть все мои оценки')}</button>
-    <span id="resetConfirm" hidden>${L('Sure?', 'Точно?')} <button class="linkish" id="resetYes" type="button">${L('Yes, erase', 'Да, стереть')}</button> · <button class="linkish" id="resetNo" type="button">${L('Keep', 'Оставить')}</button></span>`;
+    <span id="resetConfirm" hidden>${L('Sure? Your programs and notes will stay.', 'Точно? Программы и заметки останутся.')} <button class="linkish" id="resetYes" type="button">${L('Yes, erase', 'Да, стереть')}</button> · <button class="linkish" id="resetNo" type="button">${L('Keep', 'Оставить')}</button></span>`;
   const rp = document.getElementById('resetProgress'), rc = document.getElementById('resetConfirm');
   rp.onclick = () => { rp.hidden = true; rc.hidden = false; };
   document.getElementById('resetNo').onclick = () => { rp.hidden = false; rc.hidden = true; };
-  document.getElementById('resetYes').onclick = () => { store.grades = {}; store.progs = {}; delete store.sandboxTape; save(); open(cur ? cur.id : 'intro'); renderChrome(); };
+  document.getElementById('resetYes').onclick = () => { store.grades = {}; store.traces = {}; save(); open(cur ? cur.id : 'intro'); renderChrome(); };
 }
 document.querySelector('.lang').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.lang === lang) return;
@@ -721,18 +728,22 @@ function stop() { if (timer) { clearInterval(timer); timer = null; } updateRunBt
 function open(id, keepScroll) {
   stop();
   cur = exById(id); store.cur = cur.id; save();
-  testIdx = 0; testResults = []; textMode = false; traceAttempts = 0; pred = null;
+  testIdx = 0; testResults = []; textMode = false; textErr = null; pred = null;
   renderList();
   if (cur.kind === 'intro') return renderIntro();
   if (cur.kind === 'trace') prog = cur.prog.map(r => ({ ...r }));
   else {
     const saved = store.progs[cur.id];
-    prog = saved ? saved.map(r => ({ ...r })) : defaultProg();
+    prog = saved ? copyProg(saved) : defaultProg();
+    // Grades from before best programs were kept: adopt the saved program if it is the one that earned the grade.
+    const g = store.grades[cur.id];
+    if (cur.kind === 'program' && g && saved && !store.best[cur.id] && saved.length === g.size && passesAll(cur, saved)) { store.best[cur.id] = copyProg(saved); save(); }
   }
   if (cur.kind === 'sandbox' && store.sandboxTape) cur.test = { tape: store.sandboxTape.tape, pos: store.sandboxTape.pos };
   renderExercise();
   if (!keepScroll) window.scrollTo({ top: 0 });
 }
+const copyProg = p => p.map(r => ({ ...r }));
 function defaultProg() { return cur.starter ? textToProg(cur.starter) : [{ op: 'R', a: 2, b: null }, { op: 'S', a: null, b: null }]; }
 
 /* ---------- intro ---------- */
@@ -785,7 +796,14 @@ function refTable() {
 }
 
 /* ---------- exercise ---------- */
-function tests() { return cur.tests || [cur.test]; }
+// A hidden tape joins the visible ones once a program has failed on it.
+function tests() { return cur.tests ? [...cur.tests, ...(cur.revealed || [])] : [cur.test]; }
+const unseenTapes = e => (e.hidden || []).filter(t => !(e.revealed || []).includes(t));
+function gradeTape(e, p, t) {
+  const m = new Machine(p, t.tape, t.pos).runToEnd();
+  return { steps: m.steps, fail: haltMsg(m) || e.check(m, t) };
+}
+const passesAll = (e, p) => [...e.tests, ...(e.hidden || [])].every(t => !gradeTape(e, p, t).fail);
 const countText = () => `${nIns(prog.length)}${cur.par ? L(` · the book needs ${cur.par}`, ` · в книге ${cur.par}`) : ''}`;
 
 function renderExercise() {
@@ -801,7 +819,7 @@ function renderExercise() {
   ${hint ? `<details class="hint"><summary>${L('A hint from the margin', 'Подсказка на полях')}</summary><p>${hint}</p></details>` : ''}
   <section class="machine" aria-label="${L('The machine', 'Машина')}">
     ${isTrace || isSand ? '' : `<div class="tests" id="tests"></div>`}
-    ${isTrace ? `<div class="small" id="traceNote">${L('The starting tape. The run is hidden until you hand in your answer.', 'Исходная лента. Как работает программа, вы увидите, когда сдадите ответ.')}</div>` : ''}
+    ${isTrace ? `<div class="small" id="traceNote">${L('The starting tape. The run stays hidden until you get the answer right, or ask to see it.', 'Исходная лента. Работу программы вы увидите, когда ответите верно или попросите показать.')}</div>` : ''}
     <div id="tape"></div>
     <div class="status" id="status"></div>
     <div class="controls" id="controls">
@@ -809,6 +827,7 @@ function renderExercise() {
       <button class="btn primary" id="bRun" type="button">${L('Run', 'Пуск')}</button>
       <button class="btn" id="bReset" type="button">${L('Reset', 'Сброс')}</button>
       ${isSand ? `<button class="btn" id="bClear" type="button">${L('Clear tape', 'Очистить ленту')}</button>` : ''}
+      <span class="keys">${L('Keys: <kbd>S</kbd> step, <kbd>R</kbd> run', 'Клавиши: <kbd>S</kbd> шаг, <kbd>R</kbd> пуск')}</span>
       <label class="speed" for="speed">${L('Speed', 'Скорость')} <input type="range" id="speed" min="1" max="10" value="${store.speed}"></label>
     </div>
   </section>
@@ -860,17 +879,15 @@ function renderExercise() {
     document.getElementById('bAdd').onclick = () => { if (textMode) return; prog.push({ op: 'R', a: prog.length + 2, b: null }); progChanged(true); focusRow(prog.length - 1); };
     document.getElementById('bText').onclick = toggleText;
     const cp = document.getElementById('bClearProg');
-    if (cp) cp.onclick = () => {
-      if (cp.dataset.armed) { prog = defaultProg(); textMode = false; progChanged(true); cp.textContent = L('Start over', 'Начать заново'); delete cp.dataset.armed; }
-      else { cp.dataset.armed = '1'; cp.textContent = L('Click again to erase', 'Нажмите ещё раз, чтобы стереть'); setTimeout(() => { if (cp.isConnected) { cp.textContent = L('Start over', 'Начать заново'); delete cp.dataset.armed; } }, 2500); }
-    };
+    if (cp) armButton(cp, L('Start over', 'Начать заново'), L('Click again to erase', 'Нажмите ещё раз, чтобы стереть'), () => replaceProg(defaultProg()));
   }
-  if (isTrace) setRunEnabled(false);
+  if (isTrace) setRunEnabled(traceState().seen);
 
   renderTests();
   renderProg();
   renderSide();
   resetMachine(true);
+  if (isTrace && traceState().seen) showTraceRun();
 }
 
 function setRunEnabled(on) { ['bStep', 'bRun', 'bReset'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !on; }); }
@@ -888,6 +905,7 @@ function renderTests() {
 function resetMachine(recenter) {
   const t = tests()[testIdx];
   machine = new Machine(prog, t.tape, t.pos);
+  if (textErr) { machine.fail(textErr); machine.pc = null; machine.invalid = null; }  // don't run the last readable version instead
   tapeView.render(machine.tape, machine.pos, { recenter: recenter || cur.kind === 'sandbox' });
   showStatus(); highlightRow(); markInvalid();
 }
@@ -960,8 +978,8 @@ function renderProg() {
     const ta = document.getElementById('progText');
     ta.oninput = () => {
       const err = document.getElementById('textErr');
-      try { prog = textToProg(ta.value); err.style.color = ''; err.textContent = L(`Reads as ${nIns(prog.length)}.`, `Получилось: ${nIns(prog.length)}.`); progChanged(false); }
-      catch (e) { err.style.color = 'var(--red)'; err.textContent = e.message; }
+      try { prog = textToProg(ta.value); textErr = null; err.style.color = ''; err.textContent = L(`Reads as ${nIns(prog.length)}.`, `Получилось: ${nIns(prog.length)}.`); progChanged(false); }
+      catch (e) { err.style.color = 'var(--red)'; err.textContent = textErr = e.message; stop(); testResults = []; renderTests(); resetMachine(); updateBestBtn(); }
     };
     return;
   }
@@ -1009,10 +1027,14 @@ function deleteRow(i) {
 }
 function focusRow(i) { const el = document.getElementById(`r${i}op`); if (el) el.focus(); }
 function toggleText() {
-  textMode = !textMode;
-  document.getElementById('bText').textContent = textMode ? L('Back to the table', 'Вернуться к таблице') : L('Write as text', 'Писать текстом');
-  document.getElementById('bAdd').disabled = textMode;
+  if (textErr) { document.getElementById('progText').focus(); return; }  // the table can't show text it can't read
+  setTextMode(!textMode);
   renderProg();
+}
+function setTextMode(on) {
+  textMode = on; textErr = null;
+  document.getElementById('bText').textContent = on ? L('Back to the table', 'Вернуться к таблице') : L('Write as text', 'Писать текстом');
+  document.getElementById('bAdd').disabled = on;
 }
 function progChanged(rerender) {
   stop();
@@ -1020,7 +1042,7 @@ function progChanged(rerender) {
   if (rerender && !textMode) renderProg();
   else document.getElementById('count').textContent = countText();
   testResults = []; renderTests();
-  resetMachine();
+  resetMachine(); updateBestBtn();
 }
 function highlightRow() {
   document.querySelectorAll('.prow').forEach(r => r.classList.toggle('cur', !!machine && machine.status !== 'error' && machine.pc === +r.dataset.row + 1));
@@ -1040,11 +1062,15 @@ function renderSide() {
   if (cur.kind === 'program') {
     const g = store.grades[cur.id];
     side.innerHTML = `<h2>${L('Hand it in', 'Сдать работу')}</h2>
-      <p class="small">${L('Your program runs on every starting tape. The teacher grades it in red pen.', 'Программа запускается на всех исходных лентах. Учитель ставит оценку красной ручкой.')}</p>
+      <p class="small">${L('Your program runs on every starting tape, and the teacher may try a few others. Graded in red pen.', 'Программа запускается на всех исходных лентах, а учитель может проверить и на других. Оценка ставится красной ручкой.')}</p>
       <div><button class="btn red primary" id="bHand" type="button">${L('Hand in for grading', 'Сдать на проверку')}</button></div>
       <div id="gradeBox">${g ? gradeHtml(g.grade, L(`Your best: ${nIns(g.size)}.`, `Ваш лучший результат: ${nIns(g.size)}.`), '') : ''}</div>
+      <div><button class="btn" id="bBest" type="button" hidden></button></div>
       ${refDetails()}`;
     document.getElementById('bHand').onclick = handIn;
+    armButton(document.getElementById('bBest'), L('Restore my best', 'Вернуть моё лучшее решение'), L('Click again to replace this program', 'Нажмите ещё раз, чтобы заменить программу'),
+      () => replaceProg(copyProg(store.best[cur.id])));
+    updateBestBtn();
   } else if (cur.kind === 'trace') {
     side.innerHTML = `<h2>${L('Your answer', 'Ваш ответ')}</h2>
       <div class="predict-opts" role="radiogroup" aria-label="${L('What happens', 'Что произойдёт')}">
@@ -1071,12 +1097,28 @@ function renderSide() {
     document.getElementById('bPredReset').onclick = () => { pred = { tape: new Set(t.tape), pos: t.pos }; predView.render(pred.tape, pred.pos); };
     document.getElementById('bCheck').onclick = checkTrace;
     const g = store.grades[cur.id];
-    if (g) document.getElementById('gradeBox').innerHTML = gradeHtml(g.grade, L('Already graded. Try it again if you like.', 'Уже оценено. Можно попробовать ещё раз.'), '');
+    if (g) document.getElementById('gradeBox').innerHTML = gradeHtml(g.grade, L('Already graded. Try it again for practice.', 'Уже оценено. Можно попробовать ещё раз для тренировки.'), '');
+    else if (traceState().tries) offerRun();
   } else {
     side.innerHTML = `<h2>${L('Reference', 'Справка')}</h2>${refTable()}
       <p class="small">${L('Click cells on the tape to mark or clear them. Click just above a cell to move the carriage there. Your page is kept in this browser.', 'Нажимайте на секции, чтобы ставить и стирать метки. Нажмите над секцией, чтобы переставить туда каретку. Страница сохраняется в этом браузере.')}</p>`;
   }
 }
+function updateBestBtn() {
+  const b = document.getElementById('bBest'), best = store.best[cur.id];
+  if (b) b.hidden = !best || (!textErr && progToText(best) === progToText(prog));
+}
+// A button that replaces the player's work asks for a second click first.
+function armButton(btn, label, armedLabel, act) {
+  let t = null;
+  const disarm = () => { clearTimeout(t); t = null; btn.textContent = label; };
+  disarm();
+  btn.onclick = () => {
+    if (t) { disarm(); act(); return; }
+    btn.textContent = armedLabel; t = setTimeout(disarm, 2500);
+  };
+}
+function replaceProg(p) { prog = p; setTextMode(false); progChanged(true); }
 function selectHalt() { const r = document.querySelector('input[name=outcome][value=halt]'); if (r) r.checked = true; }
 
 function gradeHtml(grade, remark, sub, pop) {
@@ -1090,23 +1132,25 @@ function nextLink() {
 
 function handIn() {
   stop();
-  const ts = tests();
-  const v = validate(prog);
+  const shown = tests(), ts = [...shown, ...unseenTapes(cur)];
+  const v = textErr ? { msg: textErr } : validate(prog);
   const box = document.getElementById('gradeBox');
   if (v) { resetMachine(); box.innerHTML = gradeHtml('2', L('This can’t be run yet.', 'Это пока нельзя запустить.'), esc(v.msg), true); return; }
-  let firstFail = -1, failMsg = '', totalSteps = 0;
-  testResults = ts.map((t, i) => {
-    const m = new Machine(prog, t.tape, t.pos).runToEnd();
-    totalSteps += m.steps;
-    const r = haltMsg(m) || cur.check(m, t);
-    if (r && firstFail < 0) { firstFail = i; failMsg = r; }
-    return !r;
-  });
+  const results = ts.map(t => gradeTape(cur, prog, t));
+  const totalSteps = results.reduce((sum, r) => sum + r.steps, 0);
+  const firstFail = results.findIndex(r => r.fail);
+  testResults = results.slice(0, shown.length).map(r => !r.fail);
   if (firstFail >= 0) {
-    testIdx = firstFail; renderTests(); resetMachine(true);
-    const lbl = esc(testLabel(ts[firstFail], firstFail));
+    const t = ts[firstFail], isNew = firstFail >= shown.length;
+    if (isNew) { cur.revealed = [...(cur.revealed || []), t]; testResults.push(false); }
+    testIdx = isNew ? shown.length : firstFail;
+    renderTests(); resetMachine(true);
+    const lbl = esc(testLabel(t, testIdx)), why = esc(results[firstFail].fail);
+    const where = isNew
+      ? L(`It works on the tapes you were given, but the teacher tried “${lbl}”: ${why}`, `На данных лентах программа работает, но учитель попробовал «${lbl}»: ${why}`)
+      : L(`It fails on the tape “${lbl}”: ${why}`, `Не работает на ленте «${lbl}»: ${why}`);
     box.innerHTML = gradeHtml('2', L('See me after class.', 'Зайди после уроков.'),
-      L(`It fails on the tape “${lbl}”: ${esc(failMsg)} Press Run to watch what happens.`, `Не работает на ленте «${lbl}»: ${esc(failMsg)} Нажмите «Пуск», чтобы посмотреть, что происходит.`), true);
+      where + L(' Press Run to watch what happens.', ' Нажмите «Пуск», чтобы посмотреть, что происходит.'), true);
     return;
   }
   renderTests();
@@ -1114,6 +1158,9 @@ function handIn() {
   const grade = size <= cur.par ? '5' : '4';
   const prev = store.grades[cur.id];
   if (!prev || +grade > +prev.grade || (grade === prev.grade && size < prev.size)) { store.grades[cur.id] = { grade, size }; save(); renderList(); }
+  const best = store.best[cur.id];
+  if (!best || size < best.length) { store.best[cur.id] = copyProg(prog); save(); }
+  updateBestBtn();
   const remark = grade === '5' ? (size < cur.par ? L('Shorter than the book! Excellent.', 'Короче, чем в книге! Отлично.') : L('Excellent.', 'Отлично.')) : L('Good. It works.', 'Хорошо. Работает.');
   const sub = grade === '5'
     ? L(`${nIns(size)}, ${nSteps(totalSteps)} over all ${ts.length} tape${ts.length === 1 ? '' : 's'}.`, `Команд: ${size}. Шагов на всех лентах: ${totalSteps}.`)
@@ -1129,27 +1176,45 @@ function checkTrace() {
   const actual = m.status;
   let ok = outcome === actual;
   if (ok && actual === 'halt') ok = sameSet(pred.tape, m.tape) && pred.pos === m.pos;
-  traceAttempts++;
+  const st = traceState(), graded = st.seen;  // once the run has been seen, the grade is settled
+  if (!graded) { store.traces[cur.id] = { tries: st.tries + 1, seen: ok }; save(); }
   const box = document.getElementById('gradeBox');
   const watch = L(' Press Run above to watch it.', ' Нажмите «Пуск» выше, чтобы посмотреть.');
   if (ok) {
-    const grade = traceAttempts === 1 ? '5' : '4';
-    const prev = store.grades[cur.id];
-    if (!prev || +grade > +prev.grade) { store.grades[cur.id] = { grade, size: 0 }; save(); renderList(); }
+    const grade = graded ? store.grades[cur.id].grade : st.tries === 0 ? '5' : '4';
+    if (!graded) { store.grades[cur.id] = { grade, size: 0 }; save(); renderList(); }
     const why = actual === 'halt' ? L(`It stops after ${nSteps(m.steps)} with the carriage over cell ${m.pos}.`, `Она останавливается через ${nSteps(m.steps)}, каретка над секцией ${m.pos}.`)
       : actual === 'loop' ? (cur.loopWhy ? cur.loopWhy[lang] : haltMsg(m)) : esc(m.err);
-    box.innerHTML = gradeHtml(grade, grade === '5' ? L('Right, first time. Excellent.', 'Верно с первого раза. Отлично.') : L('Right.', 'Верно.'), why + watch + nextLink(), true);
+    box.innerHTML = gradeHtml(grade, graded ? L('Right. Your grade stays as it was.', 'Верно. Оценка остаётся прежней.') : grade === '5' ? L('Right, first time. Excellent.', 'Верно с первого раза. Отлично.') : L('Right.', 'Верно.'), why + watch + nextLink(), true);
     bindNext();
+    showTraceRun();
   } else {
     let why;
     if (outcome !== actual) why = outcome === 'halt' ? L('It doesn’t stop the way you think.', 'Она не останавливается так, как вы думаете.') : outcome === 'error' ? L('It doesn’t break.', 'Она не ломается.') : L('It does stop.', 'Она останавливается.');
     else if (!sameSet(pred.tape, m.tape)) why = L('It stops, but your tape doesn’t match.', 'Она останавливается, но лента не совпадает с вашей.');
     else why = L('The tape is right, but the carriage ends somewhere else.', 'Лента верная, но каретка оказывается в другом месте.');
-    box.innerHTML = gradeHtml('3', L('Not quite.', 'Не совсем.'), why + L(' Run it above, step by step, and compare with your paper.', ' Выполните её выше по шагам и сравните со своими записями.'), true);
+    why += graded ? L(' Run it above, step by step, and compare with your paper.', ' Выполните её выше по шагам и сравните со своими записями.')
+      : L(' Go over your paper and try again.', ' Проверьте свои записи и попробуйте ещё раз.');
+    box.innerHTML = gradeHtml('3', L('Not quite.', 'Не совсем.'), why, true);
+    if (!graded) offerRun();
   }
+}
+// Kept in the store, so reopening the page doesn't give a fresh first try.
+function traceState() { return store.traces[cur.id] || { tries: 0, seen: !!store.grades[cur.id] }; }
+function showTraceRun() {
   setRunEnabled(true);
-  const note = document.getElementById('traceNote'); if (note) note.textContent = L('Now you can watch the real run.', 'Теперь можно посмотреть, как всё было на самом деле.');
+  document.getElementById('traceNote').textContent = L('Now you can watch the real run.', 'Теперь можно посмотреть, как всё было на самом деле.');
   resetMachine(true);
+}
+function offerRun() {
+  const box = document.getElementById('gradeBox');
+  box.insertAdjacentHTML('beforeend', `<p class="small" style="margin-top:10px"><button class="linkish" id="bGiveUp" type="button">${L('Show me the run', 'Показать, как она работает')}</button> ${L('(your grade will be a 3)', '(оценка будет 3)')}</p>`);
+  document.getElementById('bGiveUp').onclick = () => {
+    store.traces[cur.id] = { ...traceState(), seen: true };
+    store.grades[cur.id] = { grade: '3', size: 0 }; save(); renderList();
+    box.innerHTML = gradeHtml('3', L('Watch closely.', 'Смотрите внимательно.'), L('Press Run or Step above.', 'Нажмите «Пуск» или «Шаг» выше.') + nextLink(), true);
+    bindNext(); showTraceRun();
+  };
 }
 
 /* ---------- keyboard ---------- */
@@ -1157,8 +1222,10 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (!cur || cur.kind === 'intro') return;
   const b = id => { const x = document.getElementById(id); return x && !x.disabled ? x : null; };
-  if (e.key === 's' && b('bStep')) { e.preventDefault(); b('bStep').click(); }
-  if (e.key === 'r' && b('bRun')) { e.preventDefault(); b('bRun').click(); }
+  // On a non-Latin layout (Russian, say) go by the physical key instead of the letter.
+  const key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : ({ KeyS: 's', KeyR: 'r' })[e.code];
+  if (key === 's' && b('bStep')) { e.preventDefault(); b('bStep').click(); }
+  if (key === 'r' && b('bRun')) { e.preventDefault(); b('bRun').click(); }
 });
 
 window.__postMachine = { Machine, textToProg, EX };
