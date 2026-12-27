@@ -160,6 +160,32 @@ details.hint p { margin: 6px 0 0; }
 .speed { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; color: var(--muted); margin-left: auto; }
 .speed input { width: 120px; accent-color: var(--ink); }
 
+.scrub { display: flex; gap: 12px; align-items: center; font-size: 15px; color: var(--muted); }
+.scrub span { min-width: 9em; font-variant-numeric: tabular-nums; }
+.scrub input { flex: 1; min-width: 0; accent-color: var(--ink); }
+.side-col { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+.paper {
+  position: relative; max-height: 300px; overflow: hidden auto; background: var(--sheet); border: 1.5px solid var(--ink-soft); border-radius: 4px;
+  font-family: var(--f-mono); font-size: 16px; color: var(--ink); padding: 4px 0;
+}
+.paper .ln { display: grid; grid-template-columns: 48px 112px 1fr; height: 27px; line-height: 27px; cursor: pointer; }
+.paper .ln:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.paper .ln.cur { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.paper .k { color: var(--muted); font-size: 13px; text-align: right; padding-right: 8px; }
+.paper .in { white-space: nowrap; font-size: 15px; }
+.paper .tp {
+  /* squares and carriage are drawn as backgrounds; each letter takes exactly one 18px square */
+  white-space: pre; width: calc(var(--n) * 18px + 1px); overflow: hidden; letter-spacing: calc(18px - 1ch); text-indent: calc((18px - 1ch) / 2);
+  --here: var(--hl);
+  background:
+    repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 18px),
+    linear-gradient(var(--rule), var(--rule)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--here), var(--here)) calc(var(--at) * 18px) 0 / 18px 100% no-repeat;
+}
+.paper .wrote .tp { --here: color-mix(in srgb, var(--red) 28%, var(--sheet)); }
+.paper .more, .paper .end { padding: 2px 12px 2px 48px; font-size: 14px; color: var(--muted); }
+.paper .end { color: var(--ok); font-size: 15px; }
+.paper .end.bad { color: var(--red); }
 .keys { font-size: 14px; color: var(--muted); margin-left: 6px; }
 .keys kbd { font-family: var(--f-mono); border: 1px solid var(--ink-soft); border-radius: 3px; padding: 0 5px; }
 @media (hover: none) { .keys { display: none; } }
@@ -327,20 +353,47 @@ function validate(prog) {
   return null;
 }
 
+const flipCell = (tape, i) => { if (!tape.delete(i)) tape.add(i); };
+
 class Machine {
   constructor(prog, tape, pos) {
     this.prog = prog; this.tape = new Set(tape); this.pos = pos; this.pc = 1; this.steps = 0;
     this.status = 'running'; this.err = null; this.lastPos = null;
+    this.log = [];       // one entry per step taken; kept when stepping back, so the run can be replayed
+    this.ended = false;  // the run has reached its end at least once
     const v = validate(prog);
     if (v) { this.status = 'error'; this.err = v.msg; this.pc = null; this.invalid = v; }
   }
   fail(msg) { this.status = 'error'; this.err = msg; }
   step() {
     if (this.status !== 'running') return;
+    this.advance();
+    if (this.status !== 'running') this.ended = true;
+  }
+  // Undo one step. A machine that has stopped or broken comes back to life.
+  back() {
+    if (!this.canBack()) return;
+    this.status = 'running'; this.err = null; this.lastPos = null;
+    if (!this.steps) return;
+    const e = this.log[--this.steps];
+    this.pc = e.pc; this.pos = e.pos;
+    if (e.flip) flipCell(this.tape, e.pos);
+  }
+  canBack() { return !this.invalid && this.pc != null && (this.steps > 0 || this.status !== 'running'); }
+  // Go to the state after k steps; the last one includes how the run ended.
+  goTo(k) {
+    k = Math.max(0, Math.min(k, this.log.length));
+    while (this.steps > k) this.back();
+    if (this.status !== 'running' && k < this.log.length) this.back();
+    while (this.steps < k && this.status === 'running') this.step();
+    if (k === this.log.length && this.ended) this.step();
+  }
+  advance() {
     if (this.steps >= LIMIT) { this.status = 'loop'; return; }
     const ins = this.prog[this.pc - 1];
     const has = this.tape.has(this.pos);
     this.lastPos = this.pos;
+    const e = { pc: this.pc, pos: this.pos, flip: ins.op === 'M' || ins.op === 'E' };
     switch (ins.op) {
       case 'S': this.status = 'halt'; return;
       case 'R': this.pos++; this.pc = ins.a; break;
@@ -353,7 +406,7 @@ class Machine {
         this.tape.delete(this.pos); this.pc = ins.a; break;
       case 'Q': this.pc = has ? ins.b : ins.a; break;
     }
-    this.steps++;
+    this.log[this.steps++] = e;
   }
   runToEnd() { while (this.status === 'running') this.step(); return this; }
 }
@@ -814,12 +867,14 @@ function renderExercise() {
     ${isTrace ? `<div class="small" id="traceNote">${L('The starting tape. The run stays hidden until you get the answer right, or ask to see it.', 'Исходная лента. Работу программы вы увидите, когда ответите верно или попросите показать.')}</div>` : ''}
     <div id="tape"></div>
     <div class="status" id="status"></div>
+    <label class="scrub"><span id="scrubText"></span><input type="range" id="scrub" min="0" max="0" value="0" aria-label="${L('Go to step', 'Перейти к шагу')}"></label>
     <div class="controls" id="controls">
+      <button class="btn" id="bBack" type="button">${L('Back', 'Назад')}</button>
       <button class="btn" id="bStep" type="button">${L('Step', 'Шаг')}</button>
       <button class="btn primary" id="bRun" type="button">${L('Run', 'Пуск')}</button>
       <button class="btn" id="bReset" type="button">${L('Reset', 'Сброс')}</button>
       ${isSand ? `<button class="btn" id="bClear" type="button">${L('Clear tape', 'Очистить ленту')}</button>` : ''}
-      <span class="keys">${L('Keys: <kbd>S</kbd> step, <kbd>R</kbd> run', 'Клавиши: <kbd>S</kbd> шаг, <kbd>R</kbd> пуск')}</span>
+      <span class="keys">${L('Keys: <kbd>B</kbd> back, <kbd>S</kbd> step, <kbd>R</kbd> run', 'Клавиши: <kbd>B</kbd> назад, <kbd>S</kbd> шаг, <kbd>R</kbd> пуск')}</span>
       <label class="speed" for="speed">${L('Speed', 'Скорость')} <input type="range" id="speed" min="1" max="10" value="${store.speed}"></label>
     </div>
   </section>
@@ -833,7 +888,13 @@ function renderExercise() {
         ${cur.kind === 'program' ? `<button class="btn" id="bClearProg" type="button">${L('Start over', 'Начать заново')}</button>` : ''}
       </div>`}
     </section>
-    <section class="panel" id="side"></section>
+    <div class="side-col">
+      <section class="panel" id="side"></section>
+      <section class="panel" id="paper" aria-label="${L('On paper', 'На бумаге')}">
+        <div class="panel-head"><h2>${L('On paper', 'На бумаге')}</h2><span class="count">${L('Click a line to go back to it.', 'Нажмите на строку, чтобы вернуться к ней.')}</span></div>
+        <div class="paper" id="paperLines"></div>
+      </section>
+    </div>
   </div>
   <section class="notes" aria-labelledby="notesHead">
     <div class="panel-head"><h2 id="notesHead">${L('My notes', 'Мои заметки')}</h2><span class="saved" id="notesSaved">${L('Not graded. Kept in this browser, one page per exercise.', 'Не оценивается. Хранится в этом браузере, своя страница для каждого упражнения.')}</span></div>
@@ -862,6 +923,9 @@ function renderExercise() {
     onSlot: i => { if (timer) return; cur.test = { tape: cur.test.tape, pos: i }; store.sandboxTape = cur.test; save(); resetMachine(); },
   } : {});
 
+  document.getElementById('bBack').onclick = () => { stop(); machine.back(); showMachine(); };
+  document.getElementById('scrub').oninput = e => jumpTo(+e.target.value);
+  document.getElementById('paperLines').onclick = e => { const l = e.target.closest('[data-k]'); if (l) jumpTo(+l.dataset.k); };
   document.getElementById('bStep').onclick = () => { stop(); doStep(); };
   document.getElementById('bRun').onclick = toggleRun;
   document.getElementById('bReset').onclick = () => { stop(); resetMachine(); };
@@ -873,7 +937,7 @@ function renderExercise() {
     const cp = document.getElementById('bClearProg');
     if (cp) armButton(cp, L('Start over', 'Начать заново'), L('Click again to erase', 'Нажмите ещё раз, чтобы стереть'), () => replaceProg(defaultProg()));
   }
-  if (isTrace) setRunEnabled(traceState().seen);
+  setRunEnabled(!isTrace || traceState().seen);
 
   renderTests();
   renderProg();
@@ -882,7 +946,17 @@ function renderExercise() {
   if (isTrace && traceState().seen) showTraceRun();
 }
 
-function setRunEnabled(on) { ['bStep', 'bRun', 'bReset'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !on; }); }
+let runEnabled = true;
+function setRunEnabled(on) {
+  runEnabled = on;
+  ['bStep', 'bRun', 'bReset'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !on; });
+  document.getElementById('paper').hidden = !on;
+}
+function showMachine() { tapeView.render(machine.tape, machine.pos); highlightRow(); showStatus(); }
+function jumpTo(k) {
+  stop(); machine.goTo(k); showMachine();
+  if (machine.status !== 'running') onFinished();
+}
 const testLabel = (t, i) => t.label ? t.label() : `${L('tape', 'лента')} ${i + 1}`;
 
 function renderTests() {
@@ -896,7 +970,7 @@ function renderTests() {
 
 function resetMachine(recenter) {
   const t = tests()[testIdx];
-  machine = new Machine(prog, t.tape, t.pos);
+  machine = new Machine(prog, t.tape, t.pos); paperStart = null;
   if (textErr) { machine.fail(textErr); machine.pc = null; machine.invalid = null; }  // don't run the last readable version instead
   tapeView.render(machine.tape, machine.pos, { recenter: recenter || cur.kind === 'sandbox' });
   showStatus(); highlightRow(); markInvalid();
@@ -954,6 +1028,58 @@ function showStatus(checkMsg) {
     <span><span class="k">${L('Steps', 'Шагов')}</span> <span class="v">${m.steps}</span></span>
     <span><span class="k">${L('Carriage at', 'Каретка над')}</span> <span class="v">${m.pos}</span></span>
     <span><span class="k">${L('State', 'Состояние')}</span> <span class="v">${state}</span></span>${msg}`;
+  showHistory();
+}
+
+/* ---------- run history ---------- */
+const PAPER_CELL = 18, PAPER_LINES = 40;  // cell width in px (matches .paper .tp); lines kept on each side of the current one
+let paperStart = null;                    // leftmost cell drawn on paper
+function showHistory() {
+  const m = machine, total = m.log.length;
+  const scrub = document.getElementById('scrub');
+  scrub.max = total; scrub.value = m.steps; scrub.disabled = !runEnabled || !total;
+  document.getElementById('scrubText').textContent = L(`Step ${m.steps} of ${total}`, `Шаг ${m.steps} из ${total}`);
+  document.getElementById('bBack').disabled = !runEnabled || !m.canBack();
+  if (runEnabled) renderPaper();
+}
+// The run written out as you would on squared paper: one line per step, showing the tape after it.
+function renderPaper() {
+  const m = machine, el = document.getElementById('paperLines');
+  const from = Math.max(0, m.steps - PAPER_LINES), to = Math.min(m.log.length, m.steps + PAPER_LINES);
+  const tape = new Set(m.tape);
+  for (let k = m.steps; k > from; k--) if (m.log[k - 1].flip) flipCell(tape, m.log[k - 1].pos);
+  let pos = from < m.log.length ? m.log[from].pos : m.pos;
+  const lines = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let k = from; ; k++) {
+    const e = k > 0 ? m.log[k - 1] : null;
+    lines.push({ k, e, pos, tape: new Set(tape) });
+    for (const x of [pos, ...tape]) { if (x < lo) lo = x; if (x > hi) hi = x; }
+    if (k === to) break;
+    const next = m.log[k], op = m.prog[next.pc - 1].op;
+    if (next.flip) flipCell(tape, next.pos);
+    pos = next.pos + (op === 'R' ? 1 : op === 'L' ? -1 : 0);
+  }
+  const cols = Math.max(7, Math.floor((el.clientWidth - 178) / PAPER_CELL));
+  const fits = hi - lo < cols;
+  // Keep the columns still for as long as possible, so the lines can be compared.
+  const [a, b] = fits ? [lo, hi] : [m.pos, m.pos];
+  if (paperStart == null || a < paperStart || b >= paperStart + cols) paperStart = Math.round((a + b) / 2) - Math.floor(cols / 2);
+  const rows = lines.map(({ k, e, pos, tape }) => {
+    let str = ''; for (let i = paperStart; i < paperStart + cols; i++) str += tape.has(i) ? 'V' : ' ';
+    return `<div class="ln${k === m.steps ? ' cur' : ''}${e && e.flip ? ' wrote' : ''}" data-k="${k}"><span class="k">${k}</span><span class="in">${e ? `${e.pc}. ${esc(fmtIns(m.prog[e.pc - 1]))}` : L('start', 'начало')}</span><span class="tp" style="--at:${pos - paperStart};--n:${cols}">${str}</span></div>`;
+  });
+  if (from > 0) rows.unshift(`<div class="more">${L(`Steps before ${from} are not shown.`, `Шаги до ${from}-го не показаны.`)}</div>`);
+  if (m.status !== 'running' && m.pc != null) {
+    const how = m.status === 'halt' ? L('stops', 'стоп') : m.status === 'loop' ? L('never stops', 'не остановится') : L('breaks', 'ломается');
+    rows.push(`<div class="end${m.status === 'halt' ? '' : ' bad'}">${m.pc}. ${esc(fmtIns(m.prog[m.pc - 1]))} · ${how}</div>`);
+  } else if (to < m.log.length) rows.push(`<div class="more">${L(`Steps after ${to} are not shown.`, `Шаги после ${to}-го не показаны.`)}</div>`);
+  el.innerHTML = rows.join('');
+  if (m.steps === m.log.length) el.scrollTop = el.scrollHeight;
+  else {
+    const c = el.querySelector('.cur'), top = c.offsetTop;
+    if (top < el.scrollTop || top + c.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = top - el.clientHeight / 2;
+  }
 }
 
 /* ---------- program editor ---------- */
@@ -1215,7 +1341,8 @@ document.addEventListener('keydown', e => {
   if (!cur || cur.kind === 'intro') return;
   const b = id => { const x = document.getElementById(id); return x && !x.disabled ? x : null; };
   // On a non-Latin layout (Russian, say) go by the physical key instead of the letter.
-  const key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : ({ KeyS: 's', KeyR: 'r' })[e.code];
+  const key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : ({ KeyB: 'b', KeyS: 's', KeyR: 'r' })[e.code];
+  if (key === 'b' && b('bBack')) { e.preventDefault(); b('bBack').click(); }
   if (key === 's' && b('bStep')) { e.preventDefault(); b('bStep').click(); }
   if (key === 'r' && b('bRun')) { e.preventDefault(); b('bRun').click(); }
 });

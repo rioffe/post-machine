@@ -7,6 +7,7 @@ A browser game for programming the Post machine (Emil Post, 1936), set in a squa
 - 17 exercises, from "put one mark" to subtraction, comparison and multiplication
 - Three "run it by hand" exercises: predict what a program does before you see it run
 - Programs are graded in red pen: 2, 3, 4 or 5
+- Every run is written out on squared paper, line by line; step back or jump to any step
 - English and Russian
 - A lined notes page for every exercise, and a free scratch page
 - Progress, programs and notes are saved in your browser
