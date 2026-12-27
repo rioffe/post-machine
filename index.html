@@ -592,6 +592,56 @@ const EX = [
     check: (m, t) => needBlock(m, t.tape.length),
   },
   {
+    id: 'thin', kind: 'program', par: 5,
+    en: { short: 'Every other mark', title: 'Every other mark',
+      text: `<p>The carriage stands on the leftmost mark of a number. Rub out every second mark: keep the first, erase the second, keep the third, and so on to the end.</p>`,
+      hint: 'After you erase a mark, one step right puts you on a mark you keep. Isn’t that just where you started?' },
+    ru: { short: 'Через одну', title: 'Через одну',
+      text: `<p>Каретка стоит над самой левой меткой числа. Сотрите каждую вторую метку: первую оставьте, вторую сотрите, третью оставьте, и так до конца.</p>`,
+      hint: 'После стирания один шаг вправо приводит к метке, которую надо оставить. Но ведь с такой метки вы и начинали?' },
+    ...tapes([1, 2, 3, 6], [4, 5, 7, 8], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => {
+      for (const x of t.tape) {
+        if (x % 2 === 0 && !m.tape.has(x)) return L(`The mark in cell ${x} should have stayed.`, `Метка в секции ${x} должна была остаться.`);
+        if (x % 2 === 1 && m.tape.has(x)) return L(`The mark in cell ${x} should have been erased.`, `Метку в секции ${x} надо было стереть.`);
+      }
+      return m.tape.size > Math.ceil(t.tape.length / 2) ? L('There are marks outside the original number.', 'Есть метки за пределами исходного числа.') : null;
+    },
+  },
+  {
+    id: 'parity', kind: 'program', par: 8,
+    en: { short: 'Odd or even?', title: 'Odd or even?',
+      text: `<p>The carriage stands on the leftmost mark of a number. Find out whether the number is odd or even.</p>
+        <p>If it is odd, leave exactly one mark on the tape, anywhere. If it is even, leave the tape clean.</p>`,
+      hint: 'The machine has nowhere to write down “odd so far”, but it always knows which instruction it is on. Take the marks away two at a time.' },
+    ru: { short: 'Чёт или нечет?', title: 'Чёт или нечет?',
+      text: `<p>Каретка стоит над самой левой меткой числа. Узнайте, чётное оно или нечётное.</p>
+        <p>Если нечётное, оставьте на ленте ровно одну метку, где угодно. Если чётное, лента должна стать чистой.</p>`,
+      hint: 'Машине негде записать «пока нечётное», но она всегда знает, какую команду выполняет. Убирайте метки по две.' },
+    ...tapes([1, 2, 3, 4], [5, 6, 7, 8], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => {
+      const n = t.tape.length, want = n % 2;
+      return m.tape.size === want ? null : want
+        ? L(`${n} is odd, so exactly one mark should remain. The tape holds ${m.tape.size}.`, `${n} нечётное, поэтому должна остаться ровно одна метка. Сейчас их ${m.tape.size}.`)
+        : L(`${n} is even, so the tape should be clean. It holds ${nMarks(m.tape.size)}.`, `${n} чётное, поэтому лента должна быть чистой. Сейчас на ней ${nMarks(m.tape.size)}.`);
+    },
+  },
+  {
+    id: 'shift', kind: 'program', par: 9,
+    en: { short: 'Move it over', title: 'Move it over',
+      text: `<p>The carriage stands on the leftmost mark of a number. Move the whole number two cells to the right.</p>`,
+      hint: 'You don’t have to carry every mark. What really changes at the left end, and what at the right?' },
+    ru: { short: 'Подвинуть', title: 'Подвинуть число',
+      text: `<p>Каретка стоит над самой левой меткой числа. Передвиньте всё число на две секции вправо.</p>`,
+      hint: 'Не обязательно переносить каждую метку. Что на самом деле меняется на левом конце, а что на правом?' },
+    ...tapes([1, 2, 3, 5], [4, 6, 7], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => {
+      const n = t.tape.length;
+      return needBlock(m, n) || (sameSet(m.tape, block(2, n)) ? null
+        : L(`The number should start at cell 2. It starts at cell ${Math.min(...m.tape)}.`, `Число должно начинаться с секции 2, а начинается с секции ${Math.min(...m.tape)}.`));
+    },
+  },
+  {
     id: 'gap', kind: 'program', par: 10,
     en: { short: 'Add, any gap', title: 'Add, with any gap',
       text: `<p>The same sum, but now the gap between the two numbers can be any width. The carriage stands on the leftmost mark of the first number.</p>`,
@@ -610,6 +660,22 @@ const EX = [
       text: `<p>Эту программу написали, чтобы очистить ленту. Получилось?</p>` },
     program: '1. ? 2; 3\n2. → 1\n3. ξ 4\n4. → 5\n5. → 6\n6. ? 7; 3\n7. ← 8\n8. ξ 9\n9. !',
     test: { tape: [2, 4, 7], pos: 0 },
+  },
+  {
+    id: 'copy', kind: 'program', par: 14,
+    en: { short: 'Make a copy', title: 'Make a copy',
+      text: `<p>The carriage stands on the leftmost mark of a number. Write the same number again to its right, leaving one empty cell between them. The original must be in its place at the end.</p>`,
+      hint: 'Erase a mark to remember where you are, and carry it to the copy. The hole you left shows the way back: fill it and go on to the next mark.' },
+    ru: { short: 'Копия', title: 'Сделать копию',
+      text: `<p>Каретка стоит над самой левой меткой числа. Запишите справа такое же число, оставив между ними одну пустую секцию. В конце исходное число должно стоять на своём месте.</p>`,
+      hint: 'Сотрите метку, чтобы запомнить место, и отнесите её в копию. Оставленная дырка покажет дорогу назад: заполните её и переходите к следующей метке.' },
+    ...tapes([1, 2, 3, 4], [5, 6, 7], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => {
+      const n = t.tape.length;
+      for (const x of t.tape) if (!m.tape.has(x)) return L(`The original should be whole at the end; cell ${x} is empty.`, `В конце исходное число должно быть целым, а секция ${x} пуста.`);
+      return sameSet(m.tape, [...t.tape, ...block(n + 1, n)]) ? null
+        : L(`The copy should be ${nMarks(n)} in a row, starting at cell ${n + 1}, and nothing else.`, `Копия: ${nMarks(n)} подряд, начиная с секции ${n + 1}, и больше ничего.`);
+    },
   },
   {
     id: 'double', kind: 'program', par: 16,
