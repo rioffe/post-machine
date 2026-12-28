@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=PT+Mono&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=Patrick+Hand&family=PT+Mono&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* Layout: a squared school exercise book. Red margin rule on the left holds the exercise list; the page holds the task, the tape, the program written in ink, and a lined notes page. */
 :root {
@@ -31,6 +31,8 @@
   --paper: #151a24; --sheet: #1b2130; --grid: #232c3e; --ink: #9fb4ff; --ink-soft: #6f80bd;
   --text: #e2e6ef; --muted: #a0a8ba; --red: #ff7b7b; --margin: #7a3a44; --ok: #6fd59a; --hl: #3d3a1c; --rule: #2e3a55;
   color-scheme: dark }
+/* Neucha has no Latvian letters */
+:root:lang(lv) { --f-hand: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -61,7 +63,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand { font-family: var(--f-hand); color: var(--ink); font-size: 34px; line-height: 1.05; }
 .brand small { display: block; font-family: var(--f-body); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .lang { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; align-self: flex-start; }
-.lang button { background: var(--sheet); border: 0; color: var(--ink); padding: 4px 12px; cursor: pointer; font-size: 15px; }
+.lang button { background: var(--sheet); border: 0; color: var(--ink); padding: 4px 9px; cursor: pointer; font-size: 15px; }
 .lang button + button { border-left: 1.5px solid var(--ink); }
 .lang button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 .ex-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -186,6 +188,17 @@ details.hint p { margin: 6px 0 0; }
 .paper .more, .paper .end { padding: 2px 12px 2px 48px; font-size: 14px; color: var(--muted); }
 .paper .end { color: var(--ok); font-size: 15px; }
 .paper .end.bad { color: var(--red); }
+.ex-list .ch { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 14px 6px 3px; }
+.ex-list .g sup { font-family: var(--f-body); font-size: 12px; vertical-align: super; line-height: 0; }
+.shared { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--hl); border-radius: 4px; padding: 10px 14px; }
+.shared span { flex: 1 1 300px; }
+#shareUrl { width: 100%; font-family: var(--f-mono); font-size: 14px; background: var(--sheet); border: 1.5px solid var(--ink-soft); border-radius: 4px; padding: 6px 8px; }
+.prog { position: relative; }
+.arrows { position: absolute; left: 0; top: 0; pointer-events: none; }
+.arrows path { fill: none; stroke: var(--ink-soft); stroke-width: 1.2; opacity: .75; }
+.arrows path.up { stroke: var(--ink); }
+.arrows path.on { stroke: var(--red); stroke-width: 2.2; opacity: 1; }
+.count .linkish { font-size: 15px; }
 .keys { font-size: 14px; color: var(--muted); margin-left: 6px; }
 .keys kbd { font-family: var(--f-mono); border: 1px solid var(--ink-soft); border-radius: 3px; padding: 0 5px; }
 @media (hover: none) { .keys { display: none; } }
@@ -279,6 +292,7 @@ textarea.progtext {
   .margin { border-right: 0; border-bottom: 2px solid var(--margin); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
   .ex-list { flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; }
   .ex-list li { flex: none; }
+  .ex-list .ch { padding: 8px 4px 0 14px; white-space: nowrap; }
   .ex-list button { grid-template-columns: auto auto auto; width: auto; white-space: nowrap; }
   .ex-list .t i { display: none; }
   .margin-foot { flex-direction: row; flex-wrap: wrap; gap: 12px; }
@@ -295,7 +309,7 @@ textarea.progtext {
   <aside class="margin">
     <div class="brand" id="brand"></div>
     <div class="lang" role="group" aria-label="Language">
-      <button type="button" data-lang="en">English</button><button type="button" data-lang="ru">Русский</button>
+      <button type="button" data-lang="en">English</button><button type="button" data-lang="ru">Русский</button><button type="button" data-lang="lv">Latviešu</button>
     </div>
     <ul class="ex-list" id="exList"></ul>
     <div class="margin-foot" id="marginFoot"></div>
@@ -309,12 +323,17 @@ textarea.progtext {
 
 /* ================= language ================= */
 const KEY = 'post-machine-workbook-v1';
-let store = { grades: {}, progs: {}, best: {}, traces: {}, notes: {}, cur: 'intro', speed: 5, lang: null };
+let store = { grades: {}, progs: {}, best: {}, fast: {}, stars: {}, traces: {}, notes: {}, cur: 'intro', speed: 5, lang: null };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) store = Object.assign(store, s); } catch (e) {}
-for (const k of ['grades', 'progs', 'best', 'traces', 'notes']) if (!store[k]) store[k] = {};
+for (const k of ['grades', 'progs', 'best', 'fast', 'stars', 'traces', 'notes']) if (!store[k]) store[k] = {};
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-let lang = store.lang || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
-const L = (en, ru) => lang === 'ru' ? ru : en;
+const LANGS = ['en', 'ru', 'lv'];
+const wanted = (navigator.language || '').slice(0, 2).toLowerCase();
+let lang = store.lang || (LANGS.includes(wanted) ? wanted : 'en');
+const L = (en, ru, lv) => lang === 'ru' ? ru : lang === 'lv' ? lv : en;
+function lvPlural(n, one, many, zero) {
+  return n === 0 ? zero : n % 10 === 1 && n % 100 !== 11 ? one : many;
+}
 function ruPlural(n, one, few, many) {
   const a = Math.abs(n) % 100, b = a % 10;
   if (a > 10 && a < 20) return many;
@@ -322,32 +341,32 @@ function ruPlural(n, one, few, many) {
   if (b >= 2 && b <= 4) return few;
   return many;
 }
-const nIns = n => L(`${n} instruction${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'команда', 'команды', 'команд')}`);
-const nMarks = n => L(`${n} mark${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'метка', 'метки', 'меток')}`);
-const nSteps = n => L(`${n} step${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'шаг', 'шага', 'шагов')}`);
+const nIns = n => L(`${n} instruction${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'команда', 'команды', 'команд')}`, `${n} ${lvPlural(n, 'komanda', 'komandas', 'komandu')}`);
+const nMarks = n => L(`${n} mark${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'метка', 'метки', 'меток')}`, `${n} ${lvPlural(n, 'iezīme', 'iezīmes', 'iezīmju')}`);
+const nSteps = n => L(`${n} step${n === 1 ? '' : 's'}`, `${n} ${ruPlural(n, 'шаг', 'шага', 'шагов')}`, `${n} ${lvPlural(n, 'solis', 'soļi', 'soļu')}`);
 
 /* ================= machine ================= */
 const OPS = {
-  R: { sym: '→', en: 'move right', ru: 'сдвиг вправо' },
-  L: { sym: '←', en: 'move left', ru: 'сдвиг влево' },
-  M: { sym: 'V', en: 'put a mark', ru: 'поставить метку' },
-  E: { sym: 'ξ', en: 'erase the mark', ru: 'стереть метку' },
-  Q: { sym: '?', en: 'check the cell', ru: 'проверка' },
-  S: { sym: '!', en: 'stop', ru: 'стоп' },
+  R: { sym: '→', en: 'move right', ru: 'сдвиг вправо' , lv: 'pārvietot pa labi'},
+  L: { sym: '←', en: 'move left', ru: 'сдвиг влево' , lv: 'pārvietot pa kreisi'},
+  M: { sym: 'V', en: 'put a mark', ru: 'поставить метку' , lv: 'ielikt iezīmi'},
+  E: { sym: 'ξ', en: 'erase the mark', ru: 'стереть метку' , lv: 'izdzēst iezīmi'},
+  Q: { sym: '?', en: 'check the cell', ru: 'проверка' , lv: 'pārbaudīt šūnu'},
+  S: { sym: '!', en: 'stop', ru: 'стоп' , lv: 'apstāties'},
 };
 const OP_ORDER = ['R', 'L', 'M', 'E', 'Q', 'S'];
 const LIMIT = 20000;
 
 function validate(prog) {
-  if (!prog.length) return { msg: L('The program is empty. Add an instruction first.', 'Программа пуста. Сначала добавьте команду.') };
+  if (!prog.length) return { msg: L('The program is empty. Add an instruction first.', 'Программа пуста. Сначала добавьте команду.', 'Programma ir tukša. Vispirms pievienojiet komandu.') };
   const n = prog.length;
   for (let i = 0; i < n; i++) {
     const r = prog[i], no = i + 1;
     const need = r.op === 'S' ? [] : r.op === 'Q' ? ['a', 'b'] : ['a'];
     for (const k of need) {
       const v = r[k];
-      if (v == null || !Number.isInteger(v)) return { msg: L(`Instruction ${no} needs a number: which instruction comes next?`, `Команде ${no} нужен номер: какая команда следующая?`), row: i, field: k };
-      if (v < 1 || v > n) return { msg: L(`Instruction ${no} says to go to ${v}, but there is no instruction ${v}.`, `Команда ${no} отправляет к команде ${v}, но команды ${v} нет.`), row: i, field: k };
+      if (v == null || !Number.isInteger(v)) return { msg: L(`Instruction ${no} needs a number: which instruction comes next?`, `Команде ${no} нужен номер: какая команда следующая?`, `Komandai ${no} vajadzīgs numurs: kura komanda ir nākamā?`), row: i, field: k };
+      if (v < 1 || v > n) return { msg: L(`Instruction ${no} says to go to ${v}, but there is no instruction ${v}.`, `Команда ${no} отправляет к команде ${v}, но команды ${v} нет.`, `Komanda ${no} sūta uz komandu ${v}, bet komandas ${v} nav.`), row: i, field: k };
     }
   }
   return null;
@@ -399,10 +418,10 @@ class Machine {
       case 'R': this.pos++; this.pc = ins.a; break;
       case 'L': this.pos--; this.pc = ins.a; break;
       case 'M':
-        if (has) return this.fail(L(`Instruction ${this.pc} tried to mark cell ${this.pos}, but it is already marked. The machine breaks.`, `Команда ${this.pc} пыталась поставить метку в секцию ${this.pos}, но там уже есть метка. Машина сломалась.`));
+        if (has) return this.fail(L(`Instruction ${this.pc} tried to mark cell ${this.pos}, but it is already marked. The machine breaks.`, `Команда ${this.pc} пыталась поставить метку в секцию ${this.pos}, но там уже есть метка. Машина сломалась.`, `Komanda ${this.pc} mēģināja ielikt iezīmi šūnā ${this.pos}, bet tur jau ir iezīme. Mašīna salūza.`));
         this.tape.add(this.pos); this.pc = ins.a; break;
       case 'E':
-        if (!has) return this.fail(L(`Instruction ${this.pc} tried to erase cell ${this.pos}, but it is empty. The machine breaks.`, `Команда ${this.pc} пыталась стереть метку в секции ${this.pos}, но секция пуста. Машина сломалась.`));
+        if (!has) return this.fail(L(`Instruction ${this.pc} tried to erase cell ${this.pos}, but it is empty. The machine breaks.`, `Команда ${this.pc} пыталась стереть метку в секции ${this.pos}, но секция пуста. Машина сломалась.`, `Komanda ${this.pc} mēģināja izdzēst iezīmi šūnā ${this.pos}, bet šūna ir tukša. Mašīna salūza.`));
         this.tape.delete(this.pos); this.pc = ins.a; break;
       case 'Q': this.pc = has ? ins.b : ins.a; break;
     }
@@ -428,7 +447,7 @@ function textToProg(txt) {
     line = line.replace(/^\d+\s*[.):]?\s*/, '');
     const opch = [...line][0];
     const op = opch && ALIAS[opch.toLowerCase()];
-    if (!op) throw new Error(L(`Line ${li + 1}: “${lines[li].trim()}” doesn’t start with a command (→ ← V ξ ? !).`, `Строка ${li + 1}: «${lines[li].trim()}» не начинается с команды (→ ← V ξ ? !).`));
+    if (!op) throw new Error(L(`Line ${li + 1}: “${lines[li].trim()}” doesn’t start with a command (→ ← V ξ ? !).`, `Строка ${li + 1}: «${lines[li].trim()}» не начинается с команды (→ ← V ξ ? !).`, `${li + 1}. rinda: „${lines[li].trim()}” nesākas ar komandu (→ ← V ξ ? !).`));
     const nums = (line.slice(opch.length).match(/\d+/g) || []).map(Number);
     const next = out.length + 2;
     const r = { op, a: null, b: null };
@@ -446,37 +465,50 @@ function sameSet(a, b) { a = new Set(a); b = new Set(b); if (a.size !== b.size) 
 function blockOf(s) { const v = sorted(s); return v.length === 0 || v[v.length - 1] - v[0] === v.length - 1; }
 function haltMsg(m) {
   if (m.status === 'error') return m.err;
-  if (m.status === 'loop') return L(`The machine ran ${LIMIT.toLocaleString('en')} steps without stopping. It looks like it will never stop.`, `Машина сделала ${LIMIT.toLocaleString('ru')} шагов и не остановилась. Похоже, она не остановится никогда.`);
+  if (m.status === 'loop') return L(`The machine ran ${LIMIT.toLocaleString('en')} steps without stopping. It looks like it will never stop.`, `Машина сделала ${LIMIT.toLocaleString('ru')} шагов и не остановилась. Похоже, она не остановится никогда.`, `Mašīna veica ${LIMIT.toLocaleString('lv')} soļu un neapstājās. Izskatās, ka tā neapstāsies nekad.`);
   return null;
 }
 function needBlock(m, n, keep) {
   if (!blockOf(m.tape) || m.tape.size !== n) {
     const gaps = !blockOf(m.tape);
     return L(`The tape should hold ${nMarks(n)} in a row. It holds ${m.tape.size}${gaps ? ', with gaps between them' : ''}.`,
-             `На ленте должно быть ${nMarks(n)} подряд. Сейчас их ${m.tape.size}${gaps ? ', и между ними есть пропуски' : ''}.`);
+             `На ленте должно быть ${nMarks(n)} подряд. Сейчас их ${m.tape.size}${gaps ? ', и между ними есть пропуски' : ''}.`, `Uz lentes jābūt iezīmēm pēc kārtas, kopā: ${n}. Tagad to skaits ir ${m.tape.size}${gaps ? ', un starp tām ir tukšumi' : ''}.`);
   }
-  if (keep) for (const x of keep) if (!m.tape.has(x)) return L(`The original marks should stay where they were; cell ${x} was erased.`, `Старые метки должны остаться на месте, а секцию ${x} стёрли.`);
+  if (keep) for (const x of keep) if (!m.tape.has(x)) return L(`The original marks should stay where they were; cell ${x} was erased.`, `Старые метки должны остаться на месте, а секцию ${x} стёрли.`, `Vecajām iezīmēm jāpaliek savā vietā, bet šūna ${x} ir izdzēsta.`);
   return null;
 }
-const tapeChanged = () => L('The tape changed. Only walk, don’t write.', 'Лента изменилась. Только идите, ничего не пишите.');
-const stoppedAt = (p, want, what) => L(`The carriage stopped over cell ${p}; ${what.en} ${want}.`, `Каретка остановилась над секцией ${p}, а ${what.ru} ${want}.`);
+// Binary numbers: a mark is 1, an empty cell is 0, the lowest digit stands in cell `at`.
+const binTape = (n, at) => [...n.toString(2)].reverse().flatMap((d, i) => d === '1' ? [at - i] : []);
+function needBinary(m, n, at) {
+  if (sameSet(m.tape, binTape(n, at))) return null;
+  const want = L(`The tape should read ${n.toString(2)}, which is ${n}`, `На ленте должно быть ${n.toString(2)}, то есть ${n}`, `Uz lentes jābūt ${n.toString(2)}, tas ir, ${n}`);
+  if ([...m.tape].some(x => x > at)) return want + L(`, but there are marks to the right of cell ${at}.`, `, но есть метки правее секции ${at}.`, `, bet ir iezīmes pa labi no šūnas ${at}.`);
+  const got = [...m.tape].reduce((s, x) => s + 2 ** (at - x), 0);
+  return want + L(`. It reads ${got.toString(2)}, which is ${got}.`, `. Сейчас там ${got.toString(2)}, то есть ${got}.`, `. Tagad tur ir ${got.toString(2)}, tas ir, ${got}.`);
+}
+const tapeChanged = () => L('The tape changed. Only walk, don’t write.', 'Лента изменилась. Только идите, ничего не пишите.', 'Lente ir mainījusies. Tikai ejiet, neko nerakstiet.');
+const stoppedAt = (p, want, what) => L(`The carriage stopped over cell ${p}; ${what.en} ${want}.`, `Каретка остановилась над секцией ${p}, а ${what.ru} ${want}.`, `Kariete apstājās virs šūnas ${p}, bet ${what.lv} ${want}.`);
 
 // Starting tapes for an exercise: the shown ones, plus ones only the teacher uses when grading.
 const tapes = (shown, hidden, make) => ({ tests: shown.map(make), hidden: hidden.map(make) });
 
 /* ================= exercises ================= */
 const EX = [
-  { id: 'intro', kind: 'intro', en: { short: 'Foreword', title: 'Foreword' }, ru: { short: 'Предисловие', title: 'Предисловие' } },
+  { id: 'intro', kind: 'intro', en: { short: 'Foreword', title: 'Foreword' }, ru: { short: 'Предисловие', title: 'Предисловие' } , lv: { short: 'Priekšvārds', title: 'Priekšvārds' }},
   {
     id: 'first', kind: 'program', starter: '1. V 2\n2. !', par: 2,
+    chapter: { en: 'First steps', ru: 'Первые шаги' , lv: 'Pirmie soļi'},
     en: { short: 'The first mark', title: 'The first mark',
       text: `<p>The carriage stands over an empty cell. Put a mark in it, then stop.</p>
         <p>This one is already written for you. Press <b>Run</b> to watch it, then <b>Hand in</b> to get it graded.</p>` },
     ru: { short: 'Первая метка', title: 'Первая метка',
       text: `<p>Каретка стоит над пустой секцией. Поставьте в неё метку и остановитесь.</p>
         <p>Эта программа уже написана. Нажмите <b>Пуск</b>, чтобы посмотреть, как она работает, а потом <b>Сдать на проверку</b>.</p>` },
+    lv: { short: 'Pirmā iezīme', title: 'Pirmā iezīme',
+      text: `<p>Kariete stāv virs tukšas šūnas. Ielieciet tajā iezīmi un apstājieties.</p>
+        <p>Šī programma jau ir uzrakstīta. Nospiediet <b>Palaist</b>, lai redzētu, kā tā strādā, un pēc tam <b>Nodot pārbaudei</b>.</p>` },
     tests: [{ tape: [], pos: 0 }],
-    check: m => sameSet(m.tape, [0]) ? null : L('Cell 0 should be the only marked cell.', 'Метка должна быть только в секции 0.'),
+    check: m => sameSet(m.tape, [0]) ? null : L('Cell 0 should be the only marked cell.', 'Метка должна быть только в секции 0.', 'Iezīmei jābūt tikai šūnā 0.'),
   },
   {
     id: 'right', kind: 'program', par: 3,
@@ -488,9 +520,13 @@ const EX = [
       text: `<p>Поставьте метку в секцию справа от каретки и остановитесь так, чтобы каретка стояла над этой меткой.</p>
         <p>Чтобы сменить команду, нажмите на её символ. Число после символа говорит, какая команда выполняется следующей.</p>`,
       hint: 'Сначала сдвиньтесь, потом ставьте метку.' },
+    lv: { short: 'Solis pa labi', title: 'Solis pa labi',
+      text: `<p>Ielieciet iezīmi šūnā pa labi no karietes un apstājieties tā, lai kariete stāvētu virs šīs iezīmes.</p>
+        <p>Lai nomainītu komandu, uzklikšķiniet uz tās simbola. Skaitlis aiz simbola pasaka, kura komanda jāizpilda nākamā.</p>`,
+      hint: 'Vispirms pavirzieties, tad lieciet iezīmi.' },
     tests: [{ tape: [], pos: 0 }],
-    check: m => !sameSet(m.tape, [1]) ? L('Only cell 1 should be marked.', 'Метка должна быть только в секции 1.')
-      : m.pos !== 1 ? stoppedAt(m.pos, 1, { en: 'it should stop over cell', ru: 'должна над секцией' }) : null,
+    check: m => !sameSet(m.tape, [1]) ? L('Only cell 1 should be marked.', 'Метка должна быть только в секции 1.', 'Iezīmei jābūt tikai šūnā 1.')
+      : m.pos !== 1 ? stoppedAt(m.pos, 1, { en: 'it should stop over cell', ru: 'должна над секцией' , lv: 'tai jāapstājas virs šūnas'}) : null,
   },
   {
     id: 'plus1', kind: 'program', par: 3,
@@ -502,6 +538,10 @@ const EX = [
       text: `<p>Число <i>n</i> записано на ленте как <i>n</i> меток подряд. Каретка стоит над самой левой меткой, но программа не знает, какой длины число.</p>
         <p>Увеличьте число на единицу. Старые метки должны остаться на месте.</p>`,
       hint: 'Нигде не сказано, что новая метка должна быть справа.' },
+    lv: { short: 'Plus viens', title: 'Plus viens',
+      text: `<p>Skaitlis <i>n</i> uz lentes ir pierakstīts kā <i>n</i> iezīmes pēc kārtas. Kariete stāv virs malējās kreisās iezīmes, bet programma nezina, cik garš ir skaitlis.</p>
+        <p>Palieliniet skaitli par vienu. Vecajām iezīmēm jāpaliek savā vietā.</p>`,
+      hint: 'Nekur nav teikts, ka jaunajai iezīmei jābūt labajā pusē.' },
     ...tapes([1, 2, 3, 5], [4, 7, 10], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => needBlock(m, t.tape.length + 1, t.tape),
   },
@@ -513,6 +553,9 @@ const EX = [
     ru: { short: 'Вручную, I', title: 'Выполните вручную: I',
       text: `<p>До машин была бумага. Выполните эту программу в уме, команду за командой, и запишите, чем всё закончится.</p>
         <p>Нажимайте на секции ленты <b>вашего ответа</b>, чтобы ставить метки, и над секцией, чтобы поставить туда каретку.</p>` },
+    lv: { short: 'Ar roku, I', title: 'Izpildiet ar roku: I',
+      text: `<p>Pirms mašīnām bija papīrs. Izpildiet šo programmu galvā, komandu pēc komandas, un pierakstiet, ar ko viss beidzas.</p>
+        <p>Klikšķiniet uz šūnām <b>savas atbildes</b> lentē, lai liktu iezīmes, un virs šūnas, lai tur novietotu karieti.</p>` },
     program: '1. → 2\n2. V 3\n3. → 4\n4. ? 5; 6\n5. V 6\n6. → 7\n7. V 8\n8. !',
     test: { tape: [2], pos: 0 },
   },
@@ -526,9 +569,13 @@ const EX = [
       text: `<p>Где-то справа от каретки есть одна метка. Неизвестно, как далеко. Дойдите до неё и остановитесь над ней. Ленту не меняйте.</p>
         <p>Тут пригодится <code>?</code>: команда <code>? a; b</code> переходит к <i>a</i>, если секция пуста, и к <i>b</i>, если в ней метка.</p>`,
       hint: 'Ходить может цикл из двух команд. Третья команда останавливает машину.' },
+    lv: { short: 'Atrast iezīmi', title: 'Atrast iezīmi',
+      text: `<p>Kaut kur pa labi no karietes ir viena iezīme. Nav zināms, cik tālu. Aizejiet līdz tai un apstājieties virs tās. Lenti nemainiet.</p>
+        <p>Te noderēs <code>?</code>: komanda <code>? a; b</code> pāriet uz <i>a</i>, ja šūna ir tukša, un uz <i>b</i>, ja tajā ir iezīme.</p>`,
+      hint: 'Iešanai pietiek ar divu komandu ciklu. Trešā apstājas.' },
     ...tapes([1, 2, 4, 7], [3, 5, 6, 11], d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
     check: (m, t) => !sameSet(m.tape, t.tape) ? tapeChanged()
-      : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the mark is at cell', ru: 'метка в секции' }) : null,
+      : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the mark is at cell', ru: 'метка в секции' , lv: 'iezīme ir šūnā'}) : null,
   },
   {
     id: 'walk', kind: 'program', par: 3,
@@ -536,9 +583,11 @@ const EX = [
       text: `<p>The carriage stands on the leftmost mark of a number. Walk right and stop on the first empty cell after the number. Leave the tape as it is.</p>` },
     ru: { short: 'За число', title: 'Пройти за число',
       text: `<p>Каретка стоит над самой левой меткой числа. Идите вправо и остановитесь над первой пустой секцией после числа. Ленту не меняйте.</p>` },
+    lv: { short: 'Garām skaitlim', title: 'Paiet garām skaitlim',
+      text: `<p>Kariete stāv virs skaitļa malējās kreisās iezīmes. Ejiet pa labi un apstājieties virs pirmās tukšās šūnas aiz skaitļa. Lenti nemainiet.</p>` },
     ...tapes([1, 2, 3, 6], [4, 5, 9], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => !sameSet(m.tape, t.tape) ? tapeChanged()
-      : m.pos !== t.tape.length ? stoppedAt(m.pos, t.tape.length, { en: 'the first empty cell is', ru: 'первая пустая секция:' }) : null,
+      : m.pos !== t.tape.length ? stoppedAt(m.pos, t.tape.length, { en: 'the first empty cell is', ru: 'первая пустая секция:' , lv: 'pirmā tukšā šūna ir'}) : null,
   },
   {
     id: 'erase', kind: 'program', par: 4,
@@ -548,8 +597,28 @@ const EX = [
     ru: { short: 'Стереть число', title: 'Стереть число',
       text: `<p>Каретка стоит над самой левой меткой числа. Сотрите всё число, чтобы лента стала чистой.</p>
         <p>Осторожно: <code>ξ</code> над пустой секцией ломает машину.</p>` },
+    lv: { short: 'Izdzēst skaitli', title: 'Izdzēst skaitli',
+      text: `<p>Kariete stāv virs skaitļa malējās kreisās iezīmes. Izdzēsiet visu skaitli, lai lente būtu tīra.</p>
+        <p>Uzmanīgi: <code>ξ</code> virs tukšas šūnas salauž mašīnu.</p>` },
     ...tapes([1, 2, 4], [3, 5, 6, 9], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
-    check: m => m.tape.size ? L(`${nMarks(m.tape.size)} still on the tape.`, `На ленте ещё осталось меток: ${m.tape.size}.`) : null,
+    check: m => m.tape.size ? L(`${nMarks(m.tape.size)} still on the tape.`, `На ленте ещё осталось меток: ${m.tape.size}.`, `Uz lentes vēl palikušas iezīmes, to skaits: ${m.tape.size}.`) : null,
+  },
+  {
+    id: 'fix1', kind: 'program', fix: '1. ← 2\n2. ? 1; 3\n3. V 4\n4. !',
+    en: { short: 'Put it right, I', title: 'Put it right: I',
+      text: `<p>The boy at the next desk wrote this one. The carriage stands on the <b>rightmost</b> mark of a number, and the program should add one mark at the left end.</p>
+        <p>Exactly one instruction is wrong. Find it and change it.</p>`,
+      hint: 'Step through it with n=1 and read the question instruction aloud.' },
+    ru: { short: 'Исправить, I', title: 'Найти ошибку: I',
+      text: `<p>Эту программу написал сосед по парте. Каретка стоит над <b>самой правой</b> меткой числа, и программа должна добавить одну метку с левого края.</p>
+        <p>Неверна ровно одна команда. Найдите её и исправьте.</p>`,
+      hint: 'Выполните её по шагам для n=1 и прочитайте команду проверки вслух.' },
+    lv: { short: 'Izlabot, I', title: 'Atrodiet kļūdu: I',
+      text: `<p>Šo programmu uzrakstīja sola biedrs. Kariete stāv virs skaitļa <b>malējās labās</b> iezīmes, un programmai jāpieliek viena iezīme kreisajā galā.</p>
+        <p>Nepareiza ir tieši viena komanda. Atrodiet to un izlabojiet.</p>`,
+      hint: 'Izpildiet to pa soļiem, kad n=1, un izlasiet pārbaudes komandu skaļi.' },
+    ...tapes([1, 2, 3], [4, 6], n => ({ tape: block(0, n), pos: n - 1, label: () => `n=${n}` })),
+    check: (m, t) => needBlock(m, t.tape.length + 1, t.tape) || (m.tape.has(-1) ? null : L('The new mark should be at the left end.', 'Новая метка должна быть с левого края.', 'Jaunajai iezīmei jābūt kreisajā galā.')),
   },
   {
     id: 'trace2', kind: 'trace',
@@ -557,9 +626,27 @@ const EX = [
       text: `<p>The carriage starts at cell 0. There is one mark, at cell 5. What happens?</p>` },
     ru: { short: 'Вручную, II', title: 'Выполните вручную: II',
       text: `<p>Каретка начинает в секции 0. На ленте одна метка, в секции 5. Что произойдёт?</p>` },
+    lv: { short: 'Ar roku, II', title: 'Izpildiet ar roku: II',
+      text: `<p>Kariete sāk šūnā 0. Uz lentes ir viena iezīme, šūnā 5. Kas notiks?</p>` },
     program: '1. ? 2; 5\n2. V 3\n3. → 4\n4. → 1\n5. !',
     test: { tape: [5], pos: 0 },
-    loopWhy: { en: 'It checks only the even cells, so it walks right forever and never meets the mark at 5.', ru: 'Она проверяет только чётные секции, поэтому вечно идёт вправо и так и не встречает метку в секции 5.' },
+    loopWhy: { en: 'It checks only the even cells, so it walks right forever and never meets the mark at 5.', ru: 'Она проверяет только чётные секции, поэтому вечно идёт вправо и так и не встречает метку в секции 5.' , lv: 'Tā pārbauda tikai pāra šūnas, tāpēc mūžīgi iet pa labi un tā arī nesastop iezīmi šūnā 5.'},
+  },
+  {
+    id: 'culprit', kind: 'trace',
+    en: { short: 'Catch it out', title: 'Catch it out',
+      text: `<p>Somebody handed this in for “Rub it out”: the carriage starts on the leftmost mark, and the whole number should be erased. There isn’t a single loop in it, and it still works on three of these four tapes.</p>
+        <p>Which number catches it out?</p>` },
+    ru: { short: 'Вывести на чистую воду', title: 'Вывести на чистую воду',
+      text: `<p>Кто-то сдал эту программу за упражнение «Стереть число»: каретка стоит над самой левой меткой, и всё число нужно стереть. В программе нет ни одного цикла, и всё же на трёх из этих четырёх лент она работает.</p>
+        <p>На каком числе она попадётся?</p>` },
+    lv: { short: 'Pieķert kļūdu', title: 'Pieķert kļūdu',
+      text: `<p>Kāds šo programmu nodeva uzdevumam „Izdzēst skaitli”: kariete sāk virs malējās kreisās iezīmes, un viss skaitlis jāizdzēš. Programmā nav neviena cikla, un tomēr uz trim no šīm četrām lentēm tā strādā.</p>
+        <p>Pie kura skaitļa tā iekritīs?</p>` },
+    program: '1. ξ 2\n2. → 3\n3. ? 10; 4\n4. ξ 5\n5. → 6\n6. ? 10; 7\n7. ξ 8\n8. → 9\n9. ξ 10\n10. !',
+    choices: [1, 2, 3, 4].map(n => ({ en: `n = ${n}`, ru: `n = ${n}`, lv: `n = ${n}`, ok: n === 3 })),
+    why: { en: 'After three marks it is so sure of a fourth that it never checks, and breaks on the empty cell.', ru: 'После трёх меток она так уверена в четвёртой, что не проверяет секцию, и ломается на пустой.' , lv: 'Pēc trim iezīmēm tā ir tik pārliecināta par ceturto, ka šūnu nepārbauda, un salūst uz tukšās.'},
+    tests: [1, 2, 3, 4].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
   },
   {
     id: 'far', kind: 'program', par: 5,
@@ -567,11 +654,14 @@ const EX = [
       text: `<p>The carriage stands on an empty cell. Somewhere to its right is a number. Make it one bigger, keeping the old marks in place.</p>` },
     ru: { short: 'Плюс один издалека', title: 'Плюс один издалека',
       text: `<p>Каретка стоит над пустой секцией. Где-то справа записано число. Увеличьте его на единицу, не сдвигая старые метки.</p>` },
-    ...tapes([[1, 2], [3, 1], [5, 3]], [[2, 1], [4, 4], [7, 2]], ([d, n]) => ({ tape: block(d, n), pos: 0, label: () => L(`${d} away, n=${n}`, `через ${d}, n=${n}`) })),
+    lv: { short: 'Plus viens no tālienes', title: 'Plus viens no tālienes',
+      text: `<p>Kariete stāv virs tukšas šūnas. Kaut kur pa labi ir pierakstīts skaitlis. Palieliniet to par vienu, vecās iezīmes atstājot savā vietā.</p>` },
+    ...tapes([[1, 2], [3, 1], [5, 3]], [[2, 1], [4, 4], [7, 2]], ([d, n]) => ({ tape: block(d, n), pos: 0, label: () => L(`${d} away, n=${n}`, `через ${d}, n=${n}`, `attālums ${d}, n=${n}`) })),
     check: (m, t) => needBlock(m, t.tape.length + 1, t.tape),
   },
   {
     id: 'add', kind: 'program', par: 5,
+    chapter: { en: 'Arithmetic', ru: 'Арифметика' , lv: 'Aritmētika'},
     en: { short: 'Add two numbers', title: 'Add two numbers',
       text: `<p>Two numbers sit on the tape, separated by one empty cell. The carriage stands on the leftmost mark of the first one.</p>
         <p>Leave their sum: one row of <i>n + m</i> marks. Where it ends up doesn’t matter.</p>`,
@@ -580,8 +670,29 @@ const EX = [
       text: `<p>На ленте два числа, между ними одна пустая секция. Каретка стоит над самой левой меткой первого числа.</p>
         <p>Оставьте их сумму: <i>n + m</i> меток подряд. Где именно, неважно.</p>`,
       hint: 'Заполните промежуток, а потом уберите одну метку с другого конца.' },
+    lv: { short: 'Saskaitīšana', title: 'Saskaitīt divus skaitļus',
+      text: `<p>Uz lentes ir divi skaitļi, starp tiem viena tukša šūna. Kariete stāv virs pirmā skaitļa malējās kreisās iezīmes.</p>
+        <p>Atstājiet to summu: <i>n + m</i> iezīmes pēc kārtas. Kurā vietā, nav svarīgi.</p>`,
+      hint: 'Aizpildiet tukšumu un tad noņemiet vienu iezīmi no otra gala.' },
     ...tapes([[1, 1], [2, 3], [4, 2], [1, 3]], [[3, 1], [2, 2], [3, 5], [6, 4]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, label: () => `${n}+${k}` })),
     check: (m, t) => needBlock(m, t.tape.length),
+  },
+  {
+    id: 'fix2', kind: 'program', fix: '1. → 2\n2. ? 3; 1\n3. → 4\n4. ξ 5\n5. → 6\n6. ? 7; 3\n7. !',
+    en: { short: 'Put it right, II', title: 'Put it right: II',
+      text: `<p>Two numbers, separated by one empty cell. The carriage stands on the leftmost mark of the first. The program should erase the second number and leave the first alone.</p>
+        <p>Exactly one instruction is wrong. Find it and change it.</p>`,
+      hint: 'It works when the second number is 1. What goes differently when it is 2?' },
+    ru: { short: 'Исправить, II', title: 'Найти ошибку: II',
+      text: `<p>Два числа через одну пустую секцию. Каретка стоит над самой левой меткой первого. Программа должна стереть второе число и не трогать первое.</p>
+        <p>Неверна ровно одна команда. Найдите её и исправьте.</p>`,
+      hint: 'Когда второе число равно 1, она работает. Что меняется, когда оно равно 2?' },
+    lv: { short: 'Izlabot, II', title: 'Atrodiet kļūdu: II',
+      text: `<p>Divi skaitļi, starp tiem viena tukša šūna. Kariete stāv virs pirmā skaitļa malējās kreisās iezīmes. Programmai jāizdzēš otrais skaitlis un jāliek mierā pirmais.</p>
+        <p>Nepareiza ir tieši viena komanda. Atrodiet to un izlabojiet.</p>`,
+      hint: 'Kad otrais skaitlis ir 1, tā strādā. Kas notiek citādi, kad tas ir 2?' },
+    ...tapes([[2, 1], [1, 2], [3, 3]], [[1, 1], [2, 4], [4, 5]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, label: () => L(`${n} and ${k}`, `${n} и ${k}`, `${n} un ${k}`) })),
+    check: (m, t) => needBlock(m, t.n, block(0, t.n)),
   },
   {
     id: 'thin', kind: 'program', par: 5,
@@ -591,17 +702,20 @@ const EX = [
     ru: { short: 'Через одну', title: 'Через одну',
       text: `<p>Каретка стоит над самой левой меткой числа. Сотрите каждую вторую метку: первую оставьте, вторую сотрите, третью оставьте, и так до конца.</p>`,
       hint: 'После стирания один шаг вправо приводит к метке, которую надо оставить. Но ведь с такой метки вы и начинали?' },
+    lv: { short: 'Katra otrā', title: 'Katra otrā iezīme',
+      text: `<p>Kariete stāv virs skaitļa malējās kreisās iezīmes. Izdzēsiet katru otro iezīmi: pirmo atstājiet, otro izdzēsiet, trešo atstājiet, un tā līdz galam.</p>`,
+      hint: 'Pēc dzēšanas viens solis pa labi aizved pie iezīmes, kas jāatstāj. Bet vai tad jūs nesākāt tieši no tādas?' },
     ...tapes([1, 2, 3, 6], [4, 5, 7, 8], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => {
       for (const x of t.tape) {
-        if (x % 2 === 0 && !m.tape.has(x)) return L(`The mark in cell ${x} should have stayed.`, `Метка в секции ${x} должна была остаться.`);
-        if (x % 2 === 1 && m.tape.has(x)) return L(`The mark in cell ${x} should have been erased.`, `Метку в секции ${x} надо было стереть.`);
+        if (x % 2 === 0 && !m.tape.has(x)) return L(`The mark in cell ${x} should have stayed.`, `Метка в секции ${x} должна была остаться.`, `Iezīmei šūnā ${x} bija jāpaliek.`);
+        if (x % 2 === 1 && m.tape.has(x)) return L(`The mark in cell ${x} should have been erased.`, `Метку в секции ${x} надо было стереть.`, `Iezīme šūnā ${x} bija jāizdzēš.`);
       }
-      return m.tape.size > Math.ceil(t.tape.length / 2) ? L('There are marks outside the original number.', 'Есть метки за пределами исходного числа.') : null;
+      return m.tape.size > Math.ceil(t.tape.length / 2) ? L('There are marks outside the original number.', 'Есть метки за пределами исходного числа.', 'Ir iezīmes ārpus sākotnējā skaitļa.') : null;
     },
   },
   {
-    id: 'parity', kind: 'program', par: 8,
+    id: 'parity', kind: 'program', par: 8, quick: 112,
     en: { short: 'Odd or even?', title: 'Odd or even?',
       text: `<p>The carriage stands on the leftmost mark of a number. Find out whether the number is odd or even.</p>
         <p>If it is odd, leave exactly one mark on the tape, anywhere. If it is even, leave the tape clean.</p>`,
@@ -610,27 +724,55 @@ const EX = [
       text: `<p>Каретка стоит над самой левой меткой числа. Узнайте, чётное оно или нечётное.</p>
         <p>Если нечётное, оставьте на ленте ровно одну метку, где угодно. Если чётное, лента должна стать чистой.</p>`,
       hint: 'Машине негде записать «пока нечётное», но она всегда знает, какую команду выполняет. Убирайте метки по две.' },
+    lv: { short: 'Pāra vai nepāra?', title: 'Pāra vai nepāra?',
+      text: `<p>Kariete stāv virs skaitļa malējās kreisās iezīmes. Noskaidrojiet, vai skaitlis ir pāra vai nepāra.</p>
+        <p>Ja nepāra, atstājiet uz lentes tieši vienu iezīmi, vienalga kur. Ja pāra, lentei jābūt tīrai.</p>`,
+      hint: 'Mašīnai nav kur pierakstīt „pagaidām nepāra”, bet tā vienmēr zina, kuru komandu izpilda. Noņemiet iezīmes pa divām.' },
     ...tapes([1, 2, 3, 4], [5, 6, 7, 8], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => {
       const n = t.tape.length, want = n % 2;
       return m.tape.size === want ? null : want
-        ? L(`${n} is odd, so exactly one mark should remain. The tape holds ${m.tape.size}.`, `${n} нечётное, поэтому должна остаться ровно одна метка. Сейчас их ${m.tape.size}.`)
-        : L(`${n} is even, so the tape should be clean. It holds ${nMarks(m.tape.size)}.`, `${n} чётное, поэтому лента должна быть чистой. Сейчас на ней ${nMarks(m.tape.size)}.`);
+        ? L(`${n} is odd, so exactly one mark should remain. The tape holds ${m.tape.size}.`, `${n} нечётное, поэтому должна остаться ровно одна метка. Сейчас их ${m.tape.size}.`, `${n} ir nepāra skaitlis, tāpēc jāpaliek tieši vienai iezīmei. Tagad to skaits ir ${m.tape.size}.`)
+        : L(`${n} is even, so the tape should be clean. It holds ${nMarks(m.tape.size)}.`, `${n} чётное, поэтому лента должна быть чистой. Сейчас на ней ${nMarks(m.tape.size)}.`, `${n} ir pāra skaitlis, tāpēc lentei jābūt tīrai. Tagad uz tās ir ${nMarks(m.tape.size)}.`);
     },
   },
   {
-    id: 'shift', kind: 'program', par: 9,
+    id: 'remain', kind: 'trace',
+    en: { short: 'What does it do?', title: 'What does it do?',
+      text: `<p>No title, no explanation, just a program found between two pages. It starts on the leftmost mark of a number <i>n</i>.</p>
+        <p>Try it on paper with a few numbers. What does it leave on the tape?</p>` },
+    ru: { short: 'Что она делает?', title: 'Что она делает?',
+      text: `<p>Ни названия, ни объяснения, просто программа, найденная между страницами. Она начинает с самой левой метки числа <i>n</i>.</p>
+        <p>Попробуйте на бумаге несколько чисел. Что она оставляет на ленте?</p>` },
+    lv: { short: 'Ko tā dara?', title: 'Ko tā dara?',
+      text: `<p>Ne nosaukuma, ne paskaidrojuma, tikai programma, kas atrasta starp divām lappusēm. Tā sāk virs skaitļa <i>n</i> malējās kreisās iezīmes.</p>
+        <p>Izmēģiniet uz papīra dažus skaitļus. Ko tā atstāj uz lentes?</p>` },
+    program: '1. → 2\n2. ? 14; 3\n3. → 4\n4. ? 14; 5\n5. ξ 6\n6. ← 7\n7. ξ 8\n8. ← 9\n9. ξ 10\n10. → 11\n11. → 12\n12. → 13\n13. ? 14; 1\n14. !',
+    choices: [
+      { en: 'Every third mark of the number', ru: 'Каждую третью метку числа' , lv: 'Katru trešo skaitļa iezīmi'},
+      { en: 'A third of the number, rounded down', ru: 'Треть числа, округлённую вниз' , lv: 'Trešdaļu skaitļa, noapaļotu uz leju'},
+      { en: 'The remainder of n divided by 3', ru: 'Остаток от деления n на 3', lv: 'Atlikumu, kas rodas, dalot n ar 3', ok: true },
+      { en: 'The number without its first three marks', ru: 'Число без первых трёх меток' , lv: 'Skaitli bez pirmajām trim iezīmēm'},
+    ],
+    why: { en: 'It takes marks away three at a time, and only when it has seen that there are three. What it can’t take is the remainder.', ru: 'Она убирает метки по три, и только убедившись, что их три. То, что убрать нельзя, и есть остаток.' , lv: 'Tā noņem iezīmes pa trim, un tikai tad, kad ir pārliecinājusies, ka to ir trīs. Tas, ko noņemt nevar, ir atlikums.'},
+    tests: [1, 2, 3, 4, 5, 7].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+  },
+  {
+    id: 'shift', kind: 'program', par: 9, quick: 168,
     en: { short: 'Move it over', title: 'Move it over',
       text: `<p>The carriage stands on the leftmost mark of a number. Move the whole number two cells to the right.</p>`,
       hint: 'You don’t have to carry every mark. What really changes at the left end, and what at the right?' },
     ru: { short: 'Подвинуть', title: 'Подвинуть число',
       text: `<p>Каретка стоит над самой левой меткой числа. Передвиньте всё число на две секции вправо.</p>`,
       hint: 'Не обязательно переносить каждую метку. Что на самом деле меняется на левом конце, а что на правом?' },
+    lv: { short: 'Pārbīdīt', title: 'Pārbīdīt skaitli',
+      text: `<p>Kariete stāv virs skaitļa malējās kreisās iezīmes. Pārbīdiet visu skaitli divas šūnas pa labi.</p>`,
+      hint: 'Nav jāpārnes katra iezīme. Kas īstenībā mainās kreisajā galā, un kas labajā?' },
     ...tapes([1, 2, 3, 5], [4, 6, 7], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => {
       const n = t.tape.length;
       return needBlock(m, n) || (sameSet(m.tape, block(2, n)) ? null
-        : L(`The number should start at cell 2. It starts at cell ${Math.min(...m.tape)}.`, `Число должно начинаться с секции 2, а начинается с секции ${Math.min(...m.tape)}.`));
+        : L(`The number should start at cell 2. It starts at cell ${Math.min(...m.tape)}.`, `Число должно начинаться с секции 2, а начинается с секции ${Math.min(...m.tape)}.`, `Skaitlim jāsākas šūnā 2, bet tas sākas šūnā ${Math.min(...m.tape)}.`));
     },
   },
   {
@@ -641,7 +783,10 @@ const EX = [
     ru: { short: 'Любой промежуток', title: 'Сложение с любым промежутком',
       text: `<p>Та же сумма, но промежуток между числами может быть любой ширины. Каретка стоит над самой левой меткой первого числа.</p>`,
       hint: 'Сдвиньте первое число на одну секцию вправо: сотрите его левый конец и поставьте метку после правого. Повторяйте, пока числа не сомкнутся.' },
-    ...tapes([[1, 1, 1], [2, 2, 3], [3, 1, 2], [1, 4, 5]], [[1, 1, 2], [4, 3, 1], [2, 5, 4], [3, 2, 7]], ([n, k, g]) => ({ tape: [...block(0, n), ...block(n + g, k)], pos: 0, label: () => L(`${n}+${k}, gap ${g}`, `${n}+${k}, промежуток ${g}`) })),
+    lv: { short: 'Jebkurš attālums', title: 'Saskaitīt ar jebkuru attālumu',
+      text: `<p>Tā pati summa, bet tagad tukšums starp skaitļiem var būt jebkura platuma. Kariete stāv virs pirmā skaitļa malējās kreisās iezīmes.</p>`,
+      hint: 'Pabīdiet pirmo skaitli vienu šūnu pa labi: izdzēsiet tā kreiso galu un ielieciet iezīmi aiz labā gala. Atkārtojiet, līdz skaitļi saskaras.' },
+    ...tapes([[1, 1, 1], [2, 2, 3], [3, 1, 2], [1, 4, 5]], [[1, 1, 2], [4, 3, 1], [2, 5, 4], [3, 2, 7]], ([n, k, g]) => ({ tape: [...block(0, n), ...block(n + g, k)], pos: 0, label: () => L(`${n}+${k}, gap ${g}`, `${n}+${k}, промежуток ${g}`, `${n}+${k}, attālums ${g}`) })),
     check: (m, t) => needBlock(m, t.tape.length),
   },
   {
@@ -650,38 +795,63 @@ const EX = [
       text: `<p>This program was written to clean up the tape. Did it work?</p>` },
     ru: { short: 'Вручную, III', title: 'Выполните вручную: III',
       text: `<p>Эту программу написали, чтобы очистить ленту. Получилось?</p>` },
+    lv: { short: 'Ar roku, III', title: 'Izpildiet ar roku: III',
+      text: `<p>Šī programma tika uzrakstīta, lai notīrītu lenti. Vai izdevās?</p>` },
     program: '1. ? 2; 3\n2. → 1\n3. ξ 4\n4. → 5\n5. → 6\n6. ? 7; 3\n7. ← 8\n8. ξ 9\n9. !',
     test: { tape: [2, 4, 7], pos: 0 },
   },
   {
-    id: 'copy', kind: 'program', par: 14,
+    id: 'copy', kind: 'program', par: 14, quick: 516,
     en: { short: 'Make a copy', title: 'Make a copy',
       text: `<p>The carriage stands on the leftmost mark of a number. Write the same number again to its right, leaving one empty cell between them. The original must be in its place at the end.</p>`,
       hint: 'Erase a mark to remember where you are, and carry it to the copy. The hole you left shows the way back: fill it and go on to the next mark.' },
     ru: { short: 'Копия', title: 'Сделать копию',
       text: `<p>Каретка стоит над самой левой меткой числа. Запишите справа такое же число, оставив между ними одну пустую секцию. В конце исходное число должно стоять на своём месте.</p>`,
       hint: 'Сотрите метку, чтобы запомнить место, и отнесите её в копию. Оставленная дырка покажет дорогу назад: заполните её и переходите к следующей метке.' },
+    lv: { short: 'Kopija', title: 'Uztaisīt kopiju',
+      text: `<p>Kariete stāv virs skaitļa malējās kreisās iezīmes. Pierakstiet pa labi vēlreiz to pašu skaitli, atstājot starp tiem vienu tukšu šūnu. Beigās sākotnējam skaitlim jābūt savā vietā.</p>`,
+      hint: 'Izdzēsiet iezīmi, lai atcerētos vietu, un aiznesiet to uz kopiju. Atstātais caurums parādīs ceļu atpakaļ: aizpildiet to un ejiet pie nākamās iezīmes.' },
     ...tapes([1, 2, 3, 4], [5, 6, 7], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => {
       const n = t.tape.length;
-      for (const x of t.tape) if (!m.tape.has(x)) return L(`The original should be whole at the end; cell ${x} is empty.`, `В конце исходное число должно быть целым, а секция ${x} пуста.`);
+      for (const x of t.tape) if (!m.tape.has(x)) return L(`The original should be whole at the end; cell ${x} is empty.`, `В конце исходное число должно быть целым, а секция ${x} пуста.`, `Beigās sākotnējam skaitlim jābūt veselam, bet šūna ${x} ir tukša.`);
       return sameSet(m.tape, [...t.tape, ...block(n + 1, n)]) ? null
-        : L(`The copy should be ${nMarks(n)} in a row, starting at cell ${n + 1}, and nothing else.`, `Копия: ${nMarks(n)} подряд, начиная с секции ${n + 1}, и больше ничего.`);
+        : L(`The copy should be ${nMarks(n)} in a row, starting at cell ${n + 1}, and nothing else.`, `Копия: ${nMarks(n)} подряд, начиная с секции ${n + 1}, и больше ничего.`, `Kopijā jābūt: ${nMarks(n)} pēc kārtas, sākot no šūnas ${n + 1}, un nekam citam.`);
     },
   },
   {
-    id: 'double', kind: 'program', par: 16,
+    id: 'double', kind: 'program', par: 16, quick: 605,
     en: { short: 'Double it', title: 'Double it',
       text: `<p>The carriage stands on the leftmost mark of a number <i>n</i>. Leave <i>2n</i> marks in a row, anywhere on the tape.</p>`,
       hint: 'Take one mark from the left of the number, carry it over an empty cell, and pay two marks onto a new number on the right. Walk back and repeat until the original is gone.' },
     ru: { short: 'Удвоение', title: 'Удвоение',
       text: `<p>Каретка стоит над самой левой меткой числа <i>n</i>. Оставьте <i>2n</i> меток подряд, где угодно на ленте.</p>`,
       hint: 'Заберите одну метку с левого края числа, перенесите её через пустую секцию и положите две метки в новое число справа. Вернитесь и повторяйте, пока исходное число не кончится.' },
+    lv: { short: 'Divkāršot', title: 'Divkāršot',
+      text: `<p>Kariete stāv virs skaitļa <i>n</i> malējās kreisās iezīmes. Atstājiet <i>2n</i> iezīmes pēc kārtas, vienalga kurā lentes vietā.</p>`,
+      hint: 'Paņemiet vienu iezīmi no skaitļa kreisā gala, pārnesiet to pāri tukšai šūnai un samaksājiet ar divām iezīmēm jaunā skaitlī pa labi. Ejiet atpakaļ un atkārtojiet, līdz sākotnējais skaitlis ir beidzies.' },
     ...tapes([1, 2, 3, 4], [5, 6, 7], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
     check: (m, t) => needBlock(m, t.tape.length * 2),
   },
   {
-    id: 'subtract', kind: 'program', par: 15,
+    id: 'fix3', kind: 'program', fix: '1. ξ 2\n2. → 3\n3. ? 4; 2\n4. → 5\n5. ? 6; 4\n6. V 7\n7. → 8\n8. V 9\n9. → 10\n10. V 11\n11. ← 12\n12. ? 13; 11\n13. ← 14\n14. ? 18; 15\n15. ← 16\n16. ? 17; 1\n17. → 1\n18. !',
+    en: { short: 'Put it right, III', title: 'Put it right: III',
+      text: `<p>This program should triple a number: from <i>n</i> marks, make <i>3n</i> in a row. It was tested on 1, 2 and 3, and its author went out to play.</p>
+        <p>Exactly one instruction is wrong. Find it and change it.</p>`,
+      hint: 'Watch where the carriage is standing each time the program comes back to instruction 1.' },
+    ru: { short: 'Исправить, III', title: 'Найти ошибку: III',
+      text: `<p>Эта программа должна утраивать число: из <i>n</i> меток сделать <i>3n</i> подряд. Её проверили на числах 1, 2 и 3, и автор пошёл гулять.</p>
+        <p>Неверна ровно одна команда. Найдите её и исправьте.</p>`,
+      hint: 'Следите, где стоит каретка каждый раз, когда программа возвращается к команде 1.' },
+    lv: { short: 'Izlabot, III', title: 'Atrodiet kļūdu: III',
+      text: `<p>Šai programmai skaitlis jātrīskāršo: no <i>n</i> iezīmēm jāiegūst <i>3n</i> pēc kārtas. To pārbaudīja ar 1, 2 un 3, un autors aizgāja spēlēties.</p>
+        <p>Nepareiza ir tieši viena komanda. Atrodiet to un izlabojiet.</p>`,
+      hint: 'Vērojiet, kur stāv kariete katru reizi, kad programma atgriežas pie komandas 1.' },
+    ...tapes([1, 2, 3, 5], [4, 6], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => needBlock(m, t.tape.length * 3),
+  },
+  {
+    id: 'subtract', kind: 'program', par: 15, quick: 271,
     en: { short: 'Subtract', title: 'Subtraction',
       text: `<p>Two numbers again, separated by one empty cell: <i>n</i> on the left, <i>m</i> on the right, and <i>n</i> is never smaller than <i>m</i>. The carriage stands on the leftmost mark of <i>n</i>.</p>
         <p>Leave <i>n − m</i> marks in a row, anywhere. If the numbers are equal, leave the tape clean.</p>`,
@@ -690,6 +860,10 @@ const EX = [
       text: `<p>Снова два числа через одну пустую секцию: слева <i>n</i>, справа <i>m</i>, причём <i>n</i> не меньше <i>m</i>. Каретка стоит над самой левой меткой <i>n</i>.</p>
         <p>Оставьте <i>n − m</i> меток подряд, где угодно. Если числа равны, лента должна стать чистой.</p>`,
       hint: 'За один проход вычёркивайте по метке из каждого числа: одну с левого края n, одну с правого края m. Остановитесь, когда m кончится.' },
+    lv: { short: 'Atņemšana', title: 'Atņemšana',
+      text: `<p>Atkal divi skaitļi, starp tiem viena tukša šūna: pa kreisi <i>n</i>, pa labi <i>m</i>, un <i>n</i> nekad nav mazāks par <i>m</i>. Kariete stāv virs <i>n</i> malējās kreisās iezīmes.</p>
+        <p>Atstājiet <i>n − m</i> iezīmes pēc kārtas, vienalga kur. Ja skaitļi ir vienādi, lentei jābūt tīrai.</p>`,
+      hint: 'Katrā gājienā nosvītrojiet pa vienai iezīmei no katra skaitļa: vienu no n kreisā gala, vienu no m labā gala. Apstājieties, kad m beidzas.' },
     ...tapes([[3, 1], [4, 2], [2, 2], [5, 3], [1, 1]], [[3, 2], [3, 3], [5, 1], [7, 4]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}−${k}` })),
     check: (m, t) => needBlock(m, t.n - t.k),
   },
@@ -703,12 +877,16 @@ const EX = [
       text: `<p>Два числа через одну пустую секцию, и теперь больше может оказаться любое. Каретка стоит над самой левой меткой первого.</p>
         <p>Вычёркивайте метки парами, по одной из каждого числа, пока одно из них не кончится. Должна остаться разность, на своём месте внутри большего числа. Если числа равны, не должно остаться ничего.</p>`,
       hint: 'Проверяйте, прежде чем вычёркивать. Если вы стёрли метку слева, а правое число уже кончилось, верните метку на место.' },
-    ...tapes([[3, 1], [1, 3], [2, 2], [4, 2], [2, 5], [1, 1]], [[1, 2], [3, 3], [5, 2], [3, 7], [6, 5]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => L(`${n} vs ${k}`, `${n} и ${k}`) })),
+    lv: { short: 'Kurš lielāks?', title: 'Kurš ir lielāks?',
+      text: `<p>Divi skaitļi, starp tiem viena tukša šūna, un šoreiz lielāks var būt jebkurš. Kariete stāv virs pirmā skaitļa malējās kreisās iezīmes.</p>
+        <p>Svītrojiet iezīmes pa pāriem, pa vienai no katra skaitļa, līdz viens beidzas. Jāpaliek starpībai, savā vietā lielākā skaitļa iekšpusē. Ja skaitļi ir vienādi, nepaliek nekas.</p>`,
+      hint: 'Pirms svītrojat, pārbaudiet. Ja esat izdzēsis iezīmi kreisajā pusē un tad atklājat, ka labā skaitļa vairs nav, ielieciet to iezīmi atpakaļ.' },
+    ...tapes([[3, 1], [1, 3], [2, 2], [4, 2], [2, 5], [1, 1]], [[1, 2], [3, 3], [5, 2], [3, 7], [6, 5]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => L(`${n} vs ${k}`, `${n} и ${k}`, `${n} un ${k}`) })),
     check: (m, t) => {
       const d = t.n - t.k;
       const r = needBlock(m, Math.abs(d)); if (r) return r;
       const [lo, hi] = d > 0 ? [0, t.n - 1] : [t.n + 1, t.n + t.k];
-      for (const x of m.tape) if (x < lo || x > hi) return L('The marks that remain should stand inside the bigger number’s original place.', 'Оставшиеся метки должны стоять на месте большего числа.');
+      for (const x of m.tape) if (x < lo || x > hi) return L('The marks that remain should stand inside the bigger number’s original place.', 'Оставшиеся метки должны стоять на месте большего числа.', 'Atlikušajām iezīmēm jāstāv lielākā skaitļa sākotnējā vietā.');
       return null;
     },
   },
@@ -722,9 +900,13 @@ const EX = [
       text: `<p>На ленте одна метка, но неизвестно, с какой стороны от каретки и как далеко. Каретка стоит над пустой секцией. Найдите метку и остановитесь над ней.</p>
         <p>Можно оставлять свои метки, как хлебные крошки, но потерянная метка должна остаться на месте.</p>`,
       hint: 'Ходите туда-сюда, каждый раз чуть дальше. Ваши крошки всегда образуют сплошной ряд вокруг начальной секции, поэтому первая метка сразу за этим рядом и есть потерянная.' },
+    lv: { short: 'Pazudusī iezīme', title: 'Pazudusī iezīme',
+      text: `<p>Uz lentes ir viena iezīme, bet nav zināms, kurā pusē no karietes un cik tālu. Kariete stāv virs tukšas šūnas. Atrodiet iezīmi un apstājieties virs tās.</p>
+        <p>Drīkst atstāt savas iezīmes kā maizes drupatas, bet pazudušajai iezīmei beigās jābūt savā vietā.</p>`,
+      hint: 'Ejiet šurpu turpu, katru reizi mazliet tālāk. Jūsu drupatas vienmēr veido vienu nepārtrauktu rindu ap sākuma šūnu, tāpēc pirmā iezīme tieši aiz šīs rindas ir pazudusī.' },
     ...tapes([1, -1, 3, -4, 6, -6], [2, -2, -3, 5, -7, 9], d => ({ tape: [d], pos: 0, label: () => `d=${d}` })),
-    check: (m, t) => !m.tape.has(t.tape[0]) ? L('The lost mark was erased.', 'Потерянную метку стёрли.')
-      : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the lost mark is at cell', ru: 'потерянная метка в секции' }) : null,
+    check: (m, t) => !m.tape.has(t.tape[0]) ? L('The lost mark was erased.', 'Потерянную метку стёрли.', 'Pazudusī iezīme ir izdzēsta.')
+      : m.pos !== t.tape[0] ? stoppedAt(m.pos, t.tape[0], { en: 'the lost mark is at cell', ru: 'потерянная метка в секции' , lv: 'pazudusī iezīme ir šūnā'}) : null,
   },
   {
     id: 'multiply', kind: 'program', par: 27,
@@ -736,20 +918,161 @@ const EX = [
       text: `<p>Два числа, <i>n</i> и <i>m</i>, через одну пустую секцию. Каретка стоит над самой левой меткой <i>n</i>.</p>
         <p>Оставьте их произведение: <i>n × m</i> меток подряд, где угодно, и больше ничего на ленте.</p>`,
       hint: 'За каждую метку n скопируйте m в новое число правее, оставив после m одну пустую секцию. Чтобы скопировать m и не потерять его, сотрите одну его метку, отнесите метку в произведение, вернитесь и восстановите стёртую. Дырка показывает, где вы остановились. В конце сотрите m.' },
+    lv: { short: 'Reizināšana', title: 'Reizināšana',
+      text: `<p>Divi skaitļi, <i>n</i> un <i>m</i>, starp tiem viena tukša šūna. Kariete stāv virs <i>n</i> malējās kreisās iezīmes.</p>
+        <p>Atstājiet to reizinājumu: <i>n × m</i> iezīmes pēc kārtas, vienalga kur, un neko citu uz lentes.</p>`,
+      hint: 'Par katru n iezīmi pārkopējiet m jaunā skaitlī tālāk pa labi, aiz m atstājot vienu tukšu šūnu. Lai kopējot m nepazustu, izdzēsiet vienu tā iezīmi, aiznesiet iezīmi uz reizinājumu, tad atgriezieties un ielieciet izdzēsto atpakaļ. Caurums rāda, kur jūs bijāt. Beigās izdzēsiet m.' },
     ...tapes([[1, 1], [2, 3], [3, 2], [1, 4], [3, 3]], [[2, 1], [2, 2], [4, 2], [2, 5], [4, 3]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}×${k}` })),
     check: (m, t) => needBlock(m, t.n * t.k),
   },
   {
+    id: 'halve', kind: 'program', par: 17,
+    en: { short: 'Halve it', title: 'Halve it',
+      text: `<p>The carriage stands on the leftmost mark of a number <i>n</i>. Leave half of it: a row of <i>n / 2</i> marks, anywhere. If <i>n</i> is odd, round down.</p>`,
+      hint: 'Doubling pays two marks for one. Here you pay one for two.' },
+    ru: { short: 'Пополам', title: 'Разделить пополам',
+      text: `<p>Каретка стоит над самой левой меткой числа <i>n</i>. Оставьте половину: <i>n / 2</i> меток подряд, где угодно. Если <i>n</i> нечётное, округлите вниз.</p>`,
+      hint: 'При удвоении вы платили две метки за одну. Здесь платите одну за две.' },
+    lv: { short: 'Uz pusēm', title: 'Dalīt uz pusēm',
+      text: `<p>Kariete stāv virs skaitļa <i>n</i> malējās kreisās iezīmes. Atstājiet pusi: <i>n / 2</i> iezīmes pēc kārtas, vienalga kur. Ja <i>n</i> ir nepāra, noapaļojiet uz leju.</p>`,
+      hint: 'Divkāršojot jūs maksājāt divas iezīmes par vienu. Te maksājiet vienu par divām.' },
+    ...tapes([1, 2, 5, 6], [3, 4, 8, 9], n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+    check: (m, t) => needBlock(m, Math.floor(t.tape.length / 2)),
+  },
+  {
+    id: 'divide', kind: 'program', par: 32,
+    en: { short: 'Divide', title: 'Division',
+      text: `<p>Two numbers, <i>n</i> and <i>m</i>, separated by one empty cell, and <i>n</i> divides evenly by <i>m</i>. The carriage stands on the leftmost mark of <i>n</i>.</p>
+        <p>Leave the quotient: <i>n ÷ m</i> marks in a row, anywhere, and nothing else on the tape.</p>`,
+      hint: 'Go through m one mark at a time, and for each mark take one away from n. Every time you reach the end of m, add a mark to the answer. When n is gone, clean up m.' },
+    ru: { short: 'Деление', title: 'Деление',
+      text: `<p>Два числа, <i>n</i> и <i>m</i>, через одну пустую секцию, причём <i>n</i> делится на <i>m</i> без остатка. Каретка стоит над самой левой меткой <i>n</i>.</p>
+        <p>Оставьте частное: <i>n ÷ m</i> меток подряд, где угодно, и больше ничего на ленте.</p>`,
+      hint: 'Проходите m по одной метке и за каждую убирайте одну из n. Дойдя до конца m, добавляйте метку к ответу. Когда n кончится, сотрите m.' },
+    lv: { short: 'Dalīšana', title: 'Dalīšana',
+      text: `<p>Divi skaitļi, <i>n</i> un <i>m</i>, starp tiem viena tukša šūna, un <i>n</i> dalās ar <i>m</i> bez atlikuma. Kariete stāv virs <i>n</i> malējās kreisās iezīmes.</p>
+        <p>Atstājiet dalījumu: <i>n ÷ m</i> iezīmes pēc kārtas, vienalga kur, un neko citu uz lentes.</p>`,
+      hint: 'Ejiet cauri m pa vienai iezīmei un par katru noņemiet vienu no n. Katru reizi, kad nonākat līdz m beigām, pielieciet iezīmi atbildei. Kad n ir beidzies, izdzēsiet m.' },
+    ...tapes([[2, 1], [4, 2], [3, 3], [6, 2]], [[1, 1], [5, 1], [6, 3], [8, 2], [9, 3]], ([n, k]) => ({ tape: [...block(0, n), ...block(n + 1, k)], pos: 0, n, k, label: () => `${n}÷${k}` })),
+    check: (m, t) => needBlock(m, t.n / t.k),
+  },
+  {
+    id: 'binplus', kind: 'program', par: 5,
+    chapter: { en: 'Binary numbers', ru: 'Двоичные числа' , lv: 'Binārie skaitļi'},
+    en: { short: 'Binary plus one', title: 'Binary: plus one',
+      text: `<p>A thousand needs a thousand marks. Binary needs ten cells. From here on a mark is the digit 1 and an empty cell is the digit 0, so <code>V&nbsp;V</code>, with a gap in the middle, is 101, which is five. An empty tape is zero.</p>
+        <p>The carriage stands on the lowest digit, the rightmost one, in cell 0. Add one to the number.</p>`,
+      hint: 'Adding one to 0 is easy. Adding one to 1 makes 0 and leaves you with the same problem one cell to the left.' },
+    ru: { short: 'Двоичное плюс один', title: 'Двоичные: плюс один',
+      text: `<p>Для тысячи нужна тысяча меток. В двоичной записи хватит десяти секций. Теперь метка означает цифру 1, а пустая секция цифру 0, так что <code>V&nbsp;V</code> с пропуском посередине означает 101, то есть пять. Пустая лента означает ноль.</p>
+        <p>Каретка стоит над младшей цифрой, самой правой, в секции 0. Прибавьте к числу единицу.</p>`,
+      hint: 'Прибавить единицу к 0 легко. Прибавляя к 1, вы получаете 0 и ту же задачу на одну секцию левее.' },
+    lv: { short: 'Binārais plus viens', title: 'Binārie skaitļi: plus viens',
+      text: `<p>Tūkstotim vajag tūkstoš iezīmju. Binārajā pierakstā pietiek ar desmit šūnām. No šejienes iezīme nozīmē ciparu 1, bet tukša šūna ciparu 0, tātad <code>V&nbsp;V</code> ar tukšumu vidū ir 101, tas ir, pieci. Tukša lente ir nulle.</p>
+        <p>Kariete stāv virs zemākā cipara, malējā labajā, šūnā 0. Pieskaitiet skaitlim vienu.</p>`,
+      hint: 'Pieskaitīt vienu pie 0 ir viegli. Pieskaitot vienu pie 1, sanāk 0 un tas pats uzdevums vienu šūnu tālāk pa kreisi.' },
+    ...tapes([0, 1, 3, 5], [2, 7, 11, 23], n => ({ tape: binTape(n, 0), pos: 0, n, label: () => n.toString(2) })),
+    check: (m, t) => needBinary(m, t.n + 1, 0),
+  },
+  {
+    id: 'binminus', kind: 'program', par: 5,
+    en: { short: 'Binary minus one', title: 'Binary: minus one',
+      text: `<p>The same digits, the other way. The carriage stands on the lowest digit, in cell 0. The number is not zero. Subtract one from it.</p>`,
+      hint: 'You can’t take one from 0, so you borrow. What is left behind in the cell you borrowed for?' },
+    ru: { short: 'Двоичное минус один', title: 'Двоичные: минус один',
+      text: `<p>Те же цифры, но в другую сторону. Каретка стоит над младшей цифрой, в секции 0. Число не равно нулю. Вычтите из него единицу.</p>`,
+      hint: 'Из 0 единицу не вычесть, приходится занимать. Что остаётся в секции, для которой вы занимали?' },
+    lv: { short: 'Binārais mīnus viens', title: 'Binārie skaitļi: mīnus viens',
+      text: `<p>Tie paši cipari, tikai otrādi. Kariete stāv virs zemākā cipara, šūnā 0. Skaitlis nav nulle. Atņemiet no tā vienu.</p>`,
+      hint: 'No 0 vienu atņemt nevar, tāpēc jāaizņemas. Kas paliek šūnā, kuras dēļ jūs aizņēmāties?' },
+    ...tapes([1, 2, 5, 8], [3, 4, 12, 20], n => ({ tape: binTape(n, 0), pos: 0, n, label: () => n.toString(2) })),
+    check: (m, t) => needBinary(m, t.n - 1, 0),
+  },
+  {
+    id: 'tobinary', kind: 'program', par: 21,
+    en: { short: 'Marks to binary', title: 'From marks to binary',
+      text: `<p>An ordinary number, <i>n</i> marks in a row, starts at cell 0, and the carriage stands on its first mark. Write the same number in binary to its left, with the lowest digit in cell −2, and rub out the original.</p>`,
+      hint: 'Take one mark away, add one in binary, repeat. After adding one, every digit below the new mark is 0, so walking right the first mark you meet is the old number.' },
+    ru: { short: 'Из меток в двоичную', title: 'Из меток в двоичную запись',
+      text: `<p>Обычное число, <i>n</i> меток подряд, начинается в секции 0, и каретка стоит над его первой меткой. Запишите это же число слева в двоичном виде, с младшей цифрой в секции −2, а исходное сотрите.</p>`,
+      hint: 'Уберите одну метку, прибавьте единицу в двоичной записи, повторите. После прибавления все цифры младше новой метки равны 0, поэтому по дороге вправо первая же метка принадлежит старому числу.' },
+    lv: { short: 'No iezīmēm binārajā', title: 'No iezīmēm binārajā pierakstā',
+      text: `<p>Parasts skaitlis, <i>n</i> iezīmes pēc kārtas, sākas šūnā 0, un kariete stāv virs tā pirmās iezīmes. Pierakstiet to pašu skaitli pa kreisi binārajā pierakstā, zemāko ciparu liekot šūnā −2, un sākotnējo izdzēsiet.</p>`,
+      hint: 'Noņemiet vienu iezīmi, pieskaitiet vienu binārajā pierakstā, atkārtojiet. Pēc pieskaitīšanas visi cipari, kas zemāki par jauno iezīmi, ir 0, tāpēc, ejot pa labi, pirmā sastaptā iezīme pieder vecajam skaitlim.' },
+    ...tapes([1, 2, 5, 6], [3, 4, 8, 9], n => ({ tape: block(0, n), pos: 0, n, label: () => `n=${n}` })),
+    check: (m, t) => needBinary(m, t.n, -2),
+  },
+  {
+    id: 'halting', kind: 'read',
+    chapter: { en: 'Does it ever stop?', ru: 'Остановится ли она?' , lv: 'Vai tā apstāsies?'},
+    en: { short: 'The question', title: 'A question no machine can answer',
+      text: `<p>When your program runs for 20,000 steps, this workbook gives up and says it looks like it will never stop. Looks like. It doesn’t know. A program that needs 20,001 steps gets the same remark, unfairly.</p>
+        <p>Couldn’t a cleverer teacher read the program and decide for certain? Suppose one could. Then, since these six instructions can compute anything that can be computed, the teacher could be written as a program too. Call it <i>T</i>. Give it any program, written out in marks on a tape, and it answers: stops, or never stops.</p>
+        <p>Now build a contrary program, <i>C</i>. It takes a program, and asks <i>T</i> what that program does when it is started on a tape holding its own text. If <i>T</i> says “stops”, <i>C</i> goes round in a circle forever. If <i>T</i> says “never stops”, <i>C</i> stops at once.</p>
+        <p>Give <i>C</i> its own text. If it stops, <i>T</i> must have said that it never stops. If it never stops, <i>T</i> must have said that it stops. Either way <i>T</i> was wrong about it. So there is no such <i>T</i>, and there never will be, however fast machines become.</p>
+        <p>This was shown in 1936, the year of Post’s machine, by Alan Turing. It doesn’t mean that nothing can be decided. Many programs give themselves away, as the next page shows. It means that no single method works for all of them.</p>` },
+    ru: { short: 'Вопрос', title: 'Вопрос, на который не ответит ни одна машина',
+      text: `<p>Когда ваша программа делает 20 000 шагов, эта тетрадь сдаётся и говорит: похоже, она не остановится никогда. Похоже. Точно она не знает. Программа, которой нужен 20 001 шаг, получит то же замечание, и это несправедливо.</p>
+        <p>А не мог бы учитель поумнее прочитать программу и решить наверняка? Допустим, мог бы. Эти шесть команд способны вычислить всё, что вообще вычислимо, значит, и такого учителя можно записать программой. Назовём её <i>У</i>. Дайте ей любую программу, записанную метками на ленте, и она ответит: остановится или не остановится никогда.</p>
+        <p>Теперь построим программу-спорщицу <i>С</i>. Она берёт программу и спрашивает у <i>У</i>, что та сделает, если запустить её на ленте с её собственным текстом. Если <i>У</i> говорит «остановится», <i>С</i> начинает вечно ходить по кругу. Если <i>У</i> говорит «не остановится», <i>С</i> сразу останавливается.</p>
+        <p>Дадим <i>С</i> её собственный текст. Если она останавливается, значит, <i>У</i> сказала, что не остановится. Если не останавливается, значит, <i>У</i> сказала, что остановится. В обоих случаях <i>У</i> ошиблась. Поэтому такой программы <i>У</i> нет и никогда не будет, какими бы быстрыми ни стали машины.</p>
+        <p>Это показал Алан Тьюринг в 1936 году, в год машины Поста. Это не значит, что ничего решить нельзя. Многие программы выдают себя, как на следующей странице. Это значит, что нет одного способа, пригодного для всех.</p>` },
+    lv: { short: 'Jautājums', title: 'Jautājums, uz kuru neatbildēs neviena mašīna',
+      text: `<p>Kad jūsu programma ir veikusi 20 000 soļu, šī burtnīca padodas un saka: izskatās, ka tā neapstāsies nekad. Izskatās. Tā to nezina. Programma, kurai vajag 20 001 soli, saņem to pašu piezīmi, un tas nav godīgi.</p>
+        <p>Vai gudrāks skolotājs nevarētu izlasīt programmu un izlemt droši? Pieņemsim, ka varētu. Šīs sešas komandas spēj aprēķināt visu, ko vispār var aprēķināt, tātad arī tādu skolotāju var pierakstīt kā programmu. Nosauksim to par <i>S</i>. Iedodiet tai jebkuru programmu, kas ar iezīmēm pierakstīta uz lentes, un tā atbildēs: apstāsies vai neapstāsies nekad.</p>
+        <p>Tagad uzbūvēsim spītīgu programmu <i>P</i>. Tā paņem programmu un jautā <i>S</i>, ko tā darīs, ja to palaidīs uz lentes ar tās pašas tekstu. Ja <i>S</i> saka „apstāsies”, <i>P</i> sāk mūžīgi iet pa apli. Ja <i>S</i> saka „neapstāsies”, <i>P</i> tūlīt apstājas.</p>
+        <p>Iedosim <i>P</i> tās pašas tekstu. Ja tā apstājas, tad <i>S</i> ir teikusi, ka tā neapstāsies. Ja tā neapstājas, tad <i>S</i> ir teikusi, ka apstāsies. Abos gadījumos <i>S</i> ir kļūdījusies. Tāpēc tādas programmas <i>S</i> nav un nekad nebūs, lai cik ātras kļūtu mašīnas.</p>
+        <p>To 1936. gadā, Posta mašīnas gadā, parādīja Alans Tjūrings. Tas nenozīmē, ka neko nevar izlemt. Daudzas programmas sevi nodod, kā redzēsiet nākamajā lappusē. Tas nozīmē, ka nav viena paņēmiena, kas derētu visām.</p>` },
+  },
+  {
+    id: 'halts', kind: 'trace',
+    en: { short: 'When does it stop?', title: 'When does it stop?',
+      text: `<p>The carriage starts on the leftmost mark of a number <i>n</i>. For some numbers this program stops, and for others it doesn’t. Which?</p>` },
+    ru: { short: 'Когда она остановится?', title: 'Когда она остановится?',
+      text: `<p>Каретка начинает с самой левой метки числа <i>n</i>. Для одних чисел эта программа останавливается, для других нет. Для каких?</p>` },
+    lv: { short: 'Kad tā apstāsies?', title: 'Kad tā apstāsies?',
+      text: `<p>Kariete sāk virs skaitļa <i>n</i> malējās kreisās iezīmes. Dažiem skaitļiem šī programma apstājas, citiem ne. Kuriem?</p>` },
+    program: '1. → 2\n2. ? 5; 3\n3. → 4\n4. ? 4; 1\n5. !',
+    choices: [
+      { en: 'It stops only for n = 1', ru: 'Останавливается только при n = 1' , lv: 'Apstājas tikai tad, ja n = 1'},
+      { en: 'It stops when n is even', ru: 'Останавливается, когда n чётное' , lv: 'Apstājas, ja n ir pāra skaitlis'},
+      { en: 'It stops when n is odd', ru: 'Останавливается, когда n нечётное', lv: 'Apstājas, ja n ir nepāra skaitlis', ok: true },
+      { en: 'It stops when n divides by 3', ru: 'Останавливается, когда n делится на 3' , lv: 'Apstājas, ja n dalās ar 3'},
+    ],
+    why: { en: 'It walks two cells at a time. An even number ends just before instruction 4, which on an empty cell sends the machine back to itself forever.', ru: 'Она идёт по две секции. Чётное число кончается как раз перед командой 4, а та на пустой секции вечно отправляет машину к самой себе.' , lv: 'Tā iet pa divām šūnām. Pāra skaitlis beidzas tieši pirms komandas 4, bet tā uz tukšas šūnas mūžīgi sūta mašīnu atpakaļ pie sevis.'},
+    tests: [1, 2, 3, 4, 5].map(n => ({ tape: block(0, n), pos: 0, label: () => `n=${n}` })),
+  },
+  {
+    id: 'beaver', kind: 'program', par: 8,
+    en: { short: 'The busy beaver', title: 'The busy beaver',
+      text: `<p>The tape is empty. Leave at least five marks on it, anywhere, and stop. Ten instructions will do it without any thought at all. The book uses eight.</p>
+        <p>This is a famous game: how many marks can a program of a given length leave before it stops? Because no method can tell for every program whether it stops, no program can compute the answer for every length.</p>`,
+      hint: 'Marks you have already made can steer the program. Let it walk back over them and turn around.' },
+    ru: { short: 'Усердный бобёр', title: 'Усердный бобёр',
+      text: `<p>Лента пуста. Оставьте на ней не меньше пяти меток, где угодно, и остановитесь. Десятью командами это можно сделать не думая. В книге их восемь.</p>
+        <p>Это знаменитая игра: сколько меток может оставить программа данной длины, прежде чем остановится? Нет способа узнать про любую программу, остановится ли она, поэтому нет и программы, которая вычисляла бы ответ для любой длины.</p>`,
+      hint: 'Уже поставленные метки могут управлять программой. Пусть она возвращается по ним и поворачивает назад.' },
+    lv: { short: 'Čaklais bebrs', title: 'Čaklais bebrs',
+      text: `<p>Lente ir tukša. Atstājiet uz tās vismaz piecas iezīmes, vienalga kur, un apstājieties. Ar desmit komandām to var izdarīt nemaz nedomājot. Grāmatā to ir astoņas.</p>
+        <p>Šī ir slavena spēle: cik iezīmju var atstāt noteikta garuma programma, pirms tā apstājas? Nav paņēmiena, kā par jebkuru programmu uzzināt, vai tā apstāsies, tāpēc nav arī programmas, kas aprēķinātu atbildi jebkuram garumam.</p>`,
+      hint: 'Jau ieliktās iezīmes var vadīt programmu. Lai tā iet pa tām atpakaļ un apgriežas.' },
+    tests: [{ tape: [], pos: 0 }],
+    check: m => m.tape.size >= 5 ? null : L(`At least five marks are needed. The tape holds ${m.tape.size}.`, `Нужно не меньше пяти меток. Сейчас их ${m.tape.size}.`, `Vajag vismaz piecas iezīmes. Tagad to skaits ir ${m.tape.size}.`),
+  },
+  {
     id: 'sandbox', kind: 'sandbox',
+    chapter: { en: 'And then', ru: 'А дальше' , lv: 'Un tālāk'},
     en: { short: 'Scratch paper', title: 'Scratch paper',
       text: `<p>A free page. Click cells to mark them, click above a cell to move the carriage, and write any program you like.</p>` },
     ru: { short: 'Черновик', title: 'Черновик',
       text: `<p>Свободная страница. Нажимайте на секции, чтобы ставить и стирать метки, над секцией, чтобы переставить каретку, и пишите любую программу.</p>` },
+    lv: { short: 'Melnraksts', title: 'Melnraksts',
+      text: `<p>Brīva lapa. Klikšķiniet uz šūnām, lai liktu un dzēstu iezīmes, virs šūnas, lai pārvietotu karieti, un rakstiet jebkuru programmu.</p>` },
     starter: '1. ? 2; 4\n2. V 3\n3. → 1\n4. !',
     test: { tape: [4, 5, 6], pos: 0 },
   },
 ];
-EX.forEach(e => { if (e.program) e.prog = textToProg(e.program); });
+EX.forEach(e => { if (e.program) e.prog = textToProg(e.program); if (e.fix) e.starter = e.fix; });
 let exNo = 0; EX.forEach(e => { if (e.kind === 'program' || e.kind === 'trace') e.no = ++exNo; });
 const tx = (e, k) => (e[lang] && e[lang][k]) ?? (e.en && e.en[k]);
 
@@ -783,9 +1106,9 @@ class TapeView {
     let cells = '', idx = '', slots = '';
     for (let i = this.start; i < this.start + cnt + 1; i++) {
       const cls = ['cell']; if (i === pos) cls.push('here'); if (o.flash === i) cls.push('flash');
-      cells += `<div class="${cls.join(' ')}" data-i="${i}" ${this.opts.editable ? `role="button" aria-label="${L('Cell', 'Секция')} ${i}${tape.has(i) ? L(', marked', ', метка') : ''}"` : ''}>${tape.has(i) ? 'V' : ''}</div>`;
+      cells += `<div class="${cls.join(' ')}" data-i="${i}" ${this.opts.editable ? `role="button" aria-label="${L('Cell', 'Секция', 'Šūna')} ${i}${tape.has(i) ? L(', marked', ', метка', ', ar iezīmi') : ''}"` : ''}>${tape.has(i) ? 'V' : ''}</div>`;
       idx += `<span class="${i === 0 ? 'zero' : ''}">${i}</span>`;
-      slots += `<span data-i="${i}" ${this.opts.onSlot ? `title="${L('Put the carriage here', 'Поставить каретку сюда')}"` : ''}></span>`;
+      slots += `<span data-i="${i}" ${this.opts.onSlot ? `title="${L('Put the carriage here', 'Поставить каретку сюда', 'Novietot karieti šeit')}"` : ''}></span>`;
     }
     this.row.innerHTML = cells; this.idx.innerHTML = idx; this.slots.innerHTML = slots;
     const x = (pos - this.start) * w;
@@ -805,105 +1128,197 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 
 function renderChrome() {
   document.documentElement.lang = lang;
-  document.getElementById('brand').innerHTML = `${L('Post Machine', 'Машина Поста')}<small>${L('An exercise book', 'Тетрадь для упражнений')}</small>`;
+  document.getElementById('brand').innerHTML = `${L('Post Machine', 'Машина Поста', 'Posta mašīna')}<small>${L('An exercise book', 'Тетрадь для упражнений', 'Uzdevumu burtnīca')}</small>`;
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   document.getElementById('marginFoot').innerHTML = `
-    <button class="linkish" id="resetProgress" type="button">${L('Erase all my grades', 'Стереть все мои оценки')}</button>
-    <span id="resetConfirm" hidden>${L('Sure? Your programs and notes will stay.', 'Точно? Программы и заметки останутся.')} <button class="linkish" id="resetYes" type="button">${L('Yes, erase', 'Да, стереть')}</button> · <button class="linkish" id="resetNo" type="button">${L('Keep', 'Оставить')}</button></span>`;
+    <button class="linkish" id="resetProgress" type="button">${L('Erase all my grades', 'Стереть все мои оценки', 'Izdzēst visas manas atzīmes')}</button>
+    <span id="resetConfirm" hidden>${L('Sure? Your programs and notes will stay.', 'Точно? Программы и заметки останутся.', 'Tiešām? Programmas un piezīmes paliks.')} <button class="linkish" id="resetYes" type="button">${L('Yes, erase', 'Да, стереть', 'Jā, izdzēst')}</button> · <button class="linkish" id="resetNo" type="button">${L('Keep', 'Оставить', 'Paturēt')}</button></span>`;
   const rp = document.getElementById('resetProgress'), rc = document.getElementById('resetConfirm');
   rp.onclick = () => { rp.hidden = true; rc.hidden = false; };
   document.getElementById('resetNo').onclick = () => { rp.hidden = false; rc.hidden = true; };
-  document.getElementById('resetYes').onclick = () => { store.grades = {}; store.traces = {}; save(); open(cur ? cur.id : 'intro'); renderChrome(); };
+  document.getElementById('resetYes').onclick = () => { store.grades = {}; store.traces = {}; store.stars = {}; save(); open(cur ? cur.id : 'intro'); renderChrome(); };
 }
 document.querySelector('.lang').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.lang === lang) return;
   lang = b.dataset.lang; store.lang = lang; save();
-  renderChrome(); open(cur ? cur.id : 'intro', true);
+  renderChrome(); open(cur ? cur.id : 'intro', true, shared && { prog, tape: cur.test });
 });
 
 function renderList() {
   const ul = document.getElementById('exList');
   ul.innerHTML = EX.map(e => {
     const g = store.grades[e.id];
-    const sub = e.kind === 'trace' ? L('by hand', 'вручную') : e.kind === 'program' ? L(`par ${e.par}`, `в книге ${e.par}`) : '';
-    return `<li><button type="button" data-id="${e.id}" aria-current="${cur && cur.id === e.id}">
-      <span class="n">${e.no ? e.no + '.' : e.kind === 'intro' ? '§' : '∞'}</span>
+    const star = store.stars[e.id];
+    const sub = e.fix ? L('one mistake', 'одна ошибка', 'viena kļūda') : e.kind === 'trace' ? L('by hand', 'вручную', 'ar roku') : e.kind === 'program' ? L(`par ${e.par}`, `в книге ${e.par}`, `grāmatā ${e.par}`) : '';
+    const head = e.chapter ? `<li class="ch">${esc(e.chapter[lang])}</li>` : '';
+    return `${head}<li><button type="button" data-id="${e.id}" aria-current="${cur && cur.id === e.id}">
+      <span class="n">${e.no ? e.no + '.' : e.kind === 'intro' ? '§' : e.kind === 'read' ? '¶' : '∞'}</span>
       <span class="t">${esc(tx(e, 'short'))}${sub ? `<i>${sub}</i>` : ''}</span>
-      <span class="g" aria-label="${g ? L('grade ', 'оценка ') + g.grade : L('not graded', 'без оценки')}">${g ? g.grade : ''}</span></button></li>`;
+      <span class="g" aria-label="${g ? L('grade ', 'оценка ', 'atzīme ') + g.grade + (star ? L(', with a star', ', со звёздочкой', ', ar zvaigznīti') : '') : L('not graded', 'без оценки', 'nav atzīmes')}">${g ? g.grade : ''}${star ? '<sup>★</sup>' : ''}</span></button></li>`;
   }).join('');
 }
 document.getElementById('exList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.id); });
 
 function stop() { if (timer) { clearInterval(timer); timer = null; } updateRunBtn(); }
 
-function open(id, keepScroll) {
+// A program that came in a link: shown, but not saved or graded until the player keeps it.
+let shared = null;
+function open(id, keepScroll, fromLink) {
   stop();
+  shared = fromLink || null;
   cur = exById(id); store.cur = cur.id; save();
   testIdx = 0; testResults = []; textMode = false; textErr = null; pred = null;
   renderList();
   if (cur.kind === 'intro') return renderIntro();
+  if (cur.kind === 'read') { renderRead(); if (!keepScroll) window.scrollTo({ top: 0 }); return; }
   if (cur.kind === 'trace') prog = cur.prog.map(r => ({ ...r }));
   else {
     const saved = store.progs[cur.id];
     prog = saved ? copyProg(saved) : defaultProg();
     // Grades from before best programs were kept: adopt the saved program if it is the one that earned the grade.
     const g = store.grades[cur.id];
-    if (cur.kind === 'program' && g && saved && !store.best[cur.id] && saved.length === g.size && passesAll(cur, saved)) { store.best[cur.id] = copyProg(saved); save(); }
+    if (cur.kind === 'program' && !cur.fix && g && saved && !store.best[cur.id] && saved.length === g.size && passesAll(cur, saved)) { store.best[cur.id] = copyProg(saved); save(); }
   }
-  if (cur.kind === 'sandbox' && store.sandboxTape) cur.test = { tape: store.sandboxTape.tape, pos: store.sandboxTape.pos };
+  if (cur.kind === 'sandbox') {
+    cur.firstTest = cur.firstTest || cur.test;
+    const t = (shared && shared.tape) || store.sandboxTape || cur.firstTest;
+    cur.test = { tape: t.tape, pos: t.pos };
+  }
+  if (shared) prog = copyProg(shared.prog);
+  undoStack = []; redoStack = []; lastProg = copyProg(prog); lastTag = null;
   renderExercise();
   if (!keepScroll) window.scrollTo({ top: 0 });
 }
 const copyProg = p => p.map(r => ({ ...r }));
 function defaultProg() { return cur.starter ? textToProg(cur.starter) : [{ op: 'R', a: 2, b: null }, { op: 'S', a: null, b: null }]; }
 
+function saveTape() { if (!shared) { store.sandboxTape = cur.test; save(); } }
+
+/* ---------- undo ---------- */
+let undoStack = [], redoStack = [], lastProg = [], lastTag = null;
+// Called after every change. Changes in a row with the same tag (typing in one place) undo together.
+function remember(tag) {
+  if (progToText(prog) !== progToText(lastProg)) {
+    if (!tag || tag !== lastTag) undoStack.push(lastProg);
+    redoStack = []; lastProg = copyProg(prog);
+  }
+  lastTag = tag || null;
+}
+function undo(from = undoStack, to = redoStack) {
+  if (!from.length) return;
+  to.push(lastProg); prog = from.pop(); lastProg = copyProg(prog);
+  setTextMode(textMode); renderProg(); progChanged(false);
+}
+const redo = () => undo(redoStack, undoStack);
+
+/* ---------- links ---------- */
+const HOME = 'https://rioffe.github.io/post-machine/';
+const packProg = p => p.map(r => r.op.toLowerCase() + (r.op === 'S' ? '' : r.op === 'Q' ? `${r.a ?? ''}-${r.b ?? ''}` : r.a ?? '')).join('.');
+function unpackProg(txt) {
+  const num = x => x ? +x : null;
+  const p = txt.split('.').map(w => {
+    const m = /^(?:([rlme])(\d{0,4})|q(\d{0,4})-(\d{0,4})|(s))$/.exec(w);
+    if (!m) return null;
+    return m[5] ? { op: 'S', a: null, b: null } : m[1] ? { op: m[1].toUpperCase(), a: num(m[2]), b: null } : { op: 'Q', a: num(m[3]), b: num(m[4]) };
+  });
+  return p.length <= 500 && p.every(Boolean) ? p : null;
+}
+function shareUrl() {
+  const base = location.hostname.endsWith('.github.io') ? location.origin + location.pathname : HOME;
+  const tape = cur.kind === 'sandbox' ? `&t=${sorted(cur.test.tape).join('.')}&c=${cur.test.pos}` : '';
+  return `${base}#x=${cur.id}&p=${packProg(prog)}${tape}`;
+}
+function readLink() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const e = EX.find(x => x.id === q.get('x')), p = unpackProg(q.get('p') || '');
+  if (!e || !p || !['program', 'sandbox'].includes(e.kind)) return false;
+  let tape = null;
+  if (e.kind === 'sandbox') {
+    const cell = x => /^-?\d{1,5}$/.test(x);
+    const t = (q.get('t') || '').split('.').filter(cell).slice(0, 500).map(Number), c = q.get('c') || '';
+    tape = { tape: t, pos: cell(c) ? +c : 0 };
+  }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (err) {}
+  open(e.id, false, { prog: p, tape });
+  return true;
+}
+window.addEventListener('hashchange', readLink);
+async function copyLink() {
+  if (textErr) { document.getElementById('progText').focus(); return; }
+  const box = document.getElementById('shareBox'), inp = document.getElementById('shareUrl'), note = document.getElementById('shareNote');
+  box.hidden = false; inp.value = shareUrl(); inp.select();
+  let ok = true;
+  try { await navigator.clipboard.writeText(inp.value); } catch (e) { ok = false; }
+  note.textContent = ok ? L('Copied. Whoever opens it will see this program.', 'Скопировано. Кто откроет ссылку, увидит эту программу.', 'Nokopēts. Kas atvērs saiti, redzēs šo programmu.') : L('Copy this link. Whoever opens it will see this program.', 'Скопируйте ссылку. Кто её откроет, увидит эту программу.', 'Nokopējiet šo saiti. Kas to atvērs, redzēs šo programmu.');
+}
+function keepShared() {
+  const mine = store.progs[cur.id] ? copyProg(store.progs[cur.id]) : defaultProg();
+  store.progs[cur.id] = copyProg(prog);
+  if (cur.kind === 'sandbox') store.sandboxTape = cur.test;
+  save(); open(cur.id, true);
+  undoStack = [mine]; updateButtons();  // so that Undo brings the player's own program back
+}
+
+/* ---------- reading page ---------- */
+function renderRead() {
+  tapeView = null; machine = null;
+  page.innerHTML = `<div><div class="eyebrow">${L('A page to read', 'Страница для чтения', 'Lappuse lasīšanai')}</div><h1>${esc(tx(cur, 'title'))}</h1></div>
+    <div class="foreword">${tx(cur, 'text')}</div><div>${nextLink()}</div>`;
+  bindNext();
+}
+
 /* ---------- intro ---------- */
 function renderIntro() {
   tapeView = null;
   const g = n => `<span style="font-family:var(--f-hand);color:var(--red);font-size:23px">${n}</span>`;
   page.innerHTML = `
-  <div><div class="eyebrow">${L('Before the exercises', 'Перед упражнениями')}</div><h1>${L('The Post machine', 'Машина Поста')}</h1></div>
+  <div><div class="eyebrow">${L('Before the exercises', 'Перед упражнениями', 'Pirms uzdevumiem')}</div><h1>${L('The Post machine', 'Машина Поста', 'Posta mašīna')}</h1></div>
   <div class="foreword">${L(`
     <p>In 1936 the mathematician Emil Post described a machine so simple that you can run it with a pencil. It has no memory, no numbers, no screen. It has a tape and a carriage, and that turns out to be enough to compute anything a computer can.</p>
     <p>The tape is endless in both directions and divided into cells. Each cell is either empty or holds one mark. The carriage stands over one cell at a time. A program is a numbered list of instructions; the machine starts at instruction 1, and every instruction ends by naming the one to do next.</p>
     <p>This workbook is a tribute to V. A. Uspensky’s little book <i>Машина Поста</i> (The Post Machine, 1979).</p>`, `
     <p>В 1936 году математик Эмиль Пост описал машину настолько простую, что её можно выполнять карандашом. У неё нет памяти, нет чисел, нет экрана. Есть лента и каретка, и этого, оказывается, достаточно, чтобы вычислить всё, что может вычислить компьютер.</p>
     <p>Лента бесконечна в обе стороны и разделена на секции. Каждая секция либо пуста, либо в ней стоит одна метка. Каретка стоит над одной секцией. Программа состоит из пронумерованных команд; машина начинает с команды 1, и каждая команда указывает, какую выполнять следующей.</p>
-    <p>Эта тетрадь написана в память о маленькой книжке В. А. Успенского «Машина Поста» (1979).</p>`)}
+    <p>Эта тетрадь написана в память о маленькой книжке В. А. Успенского «Машина Поста» (1979).</p>`, `
+    <p>1936. gadā matemātiķis Emīls Posts aprakstīja mašīnu, kas ir tik vienkārša, ka to var darbināt ar zīmuli. Tai nav atmiņas, nav skaitļu, nav ekrāna. Tai ir lente un kariete, un izrādās, ka ar to pietiek, lai aprēķinātu visu, ko var aprēķināt dators.</p>
+    <p>Lente ir bezgalīga abos virzienos un sadalīta šūnās. Katra šūna ir vai nu tukša, vai tajā ir viena iezīme. Kariete stāv virs vienas šūnas. Programma ir numurētu komandu saraksts; mašīna sāk ar komandu 1, un katra komanda pasaka, kura jāizpilda nākamā.</p>
+    <p>Šī burtnīca ir veltījums V. Uspenska mazajai grāmatiņai <i>Машина Поста</i> („Posta mašīna”, 1979).</p>`)}
   </div>
-  <div class="machine" style="max-width:760px"><div id="introTape"></div><p class="small">${L('A number <i>n</i> is written as <i>n</i> marks in a row. This tape holds 3 and 2.', 'Число <i>n</i> записывается как <i>n</i> меток подряд. На этой ленте записаны 3 и 2.')}</p></div>
+  <div class="machine" style="max-width:760px"><div id="introTape"></div><p class="small">${L('A number <i>n</i> is written as <i>n</i> marks in a row. This tape holds 3 and 2.', 'Число <i>n</i> записывается как <i>n</i> меток подряд. На этой ленте записаны 3 и 2.', 'Skaitli <i>n</i> pieraksta kā <i>n</i> iezīmes pēc kārtas. Uz šīs lentes ir 3 un 2.')}</p></div>
   <div class="bench" style="max-width:960px">
     <div class="panel">
-      <h2>${L('The six instructions', 'Шесть команд')}</h2>
+      <h2>${L('The six instructions', 'Шесть команд', 'Sešas komandas')}</h2>
       ${refTable()}
     </div>
     <div class="panel">
-      <h2>${L('How it breaks', 'Как она ломается')}</h2>
+      <h2>${L('How it breaks', 'Как она ломается', 'Kā tā salūst')}</h2>
       <div class="foreword">${L(`
         <p>The machine stops properly only at <code>!</code>. It breaks if it is told to mark a cell that is already marked, or to erase a cell that is already empty. And some programs never stop at all.</p>
-        <p>Each exercise is graded the old way, in red pen. A working program gets a ${g(4)}; one as short as the book’s answer gets a ${g(5)}.</p>`, `
+        <p>Each exercise is graded the old way, in red pen. A working program gets a ${g(4)}; one as short as the book’s answer gets a ${g(5)}. Some exercises also have a star, ${g('★')}, for a program that gets there in few steps. It is often not the shortest one.</p>`, `
         <p>Правильно машина останавливается только на <code>!</code>. Она ломается, если ей велят поставить метку туда, где метка уже есть, или стереть метку в пустой секции. А некоторые программы не останавливаются никогда.</p>
-        <p>Каждое упражнение оценивается по-старому, красной ручкой. Работающая программа получает ${g(4)}; программа не длиннее, чем в книге, получает ${g(5)}.</p>`)}
+        <p>Каждое упражнение оценивается по-старому, красной ручкой. Работающая программа получает ${g(4)}; программа не длиннее, чем в книге, получает ${g(5)}. В некоторых упражнениях есть ещё звёздочка, ${g('★')}, за программу, которой хватает немногих шагов. Часто это не самая короткая программа.</p>`, `
+        <p>Pareizi mašīna apstājas tikai pie <code>!</code>. Tā salūst, ja tai liek ielikt iezīmi šūnā, kur iezīme jau ir, vai izdzēst iezīmi tukšā šūnā. Un dažas programmas neapstājas nekad.</p>
+        <p>Katru uzdevumu vērtē pa vecam, ar sarkanu pildspalvu. Programma, kas strādā, saņem ${g(4)}; programma, kas nav garāka par grāmatā doto, saņem ${g(5)}. Dažos uzdevumos ir arī zvaigznīte, ${g('★')}, par programmu, kurai pietiek ar nedaudziem soļiem. Bieži tā nav pati īsākā.</p>`)}
       </div>
     </div>
   </div>
   <p class="dedication">${L('For a twelve-year-old in Riga, 1984, who found a small book about this machine in a second-hand bookshop and ran its programs on squared paper.',
-    'Рига, 1984 год. Букинистический магазин в центре города, маленькая книжка об этой машине, двенадцать лет, карандаш и бумага в клетку.')}</p>
-  <div><button class="btn primary" id="begin" type="button">${L('Start exercise 1 →', 'К упражнению 1 →')}</button></div>`;
+    'Рига, 1984 год. Букинистический магазин в центре города, маленькая книжка об этой машине, двенадцать лет, карандаш и бумага в клетку.', 'Rīga, 1984. gads. Lietotu grāmatu veikals pilsētas centrā, maza grāmatiņa par šo mašīnu, divpadsmit gadu, zīmulis un rūtiņu papīrs.')}</p>
+  <div><button class="btn primary" id="begin" type="button">${L('Start exercise 1 →', 'К упражнению 1 →', 'Uz 1. uzdevumu →')}</button></div>`;
   const tv = new TapeView(document.getElementById('introTape'));
   tv.render(new Set([0, 1, 2, 4, 5]), 0, { recenter: true });
   document.getElementById('begin').onclick = () => open('first');
 }
 function refTable() {
   const rows = [
-    ['→ j', 'Move one cell right, then go to instruction <i>j</i>.', 'Сдвинуть каретку на одну секцию вправо и перейти к команде <i>j</i>.'],
-    ['← j', 'Move one cell left, then go to <i>j</i>.', 'Сдвинуть каретку на одну секцию влево и перейти к <i>j</i>.'],
-    ['V j', 'Put a mark in this cell, then go to <i>j</i>.', 'Поставить метку в эту секцию и перейти к <i>j</i>.'],
-    ['ξ j', 'Erase the mark in this cell, then go to <i>j</i>.', 'Стереть метку в этой секции и перейти к <i>j</i>.'],
-    ['? a; b', 'If this cell is empty go to <i>a</i>; if it is marked go to <i>b</i>.', 'Если секция пуста, перейти к <i>a</i>; если в ней метка, перейти к <i>b</i>.'],
-    ['!', 'Stop.', 'Стоп.'],
+    ['→ j', 'Move one cell right, then go to instruction <i>j</i>.', 'Сдвинуть каретку на одну секцию вправо и перейти к команде <i>j</i>.', 'Pārvietot karieti vienu šūnu pa labi un pāriet uz komandu <i>j</i>.'],
+    ['← j', 'Move one cell left, then go to <i>j</i>.', 'Сдвинуть каретку на одну секцию влево и перейти к <i>j</i>.', 'Pārvietot karieti vienu šūnu pa kreisi un pāriet uz <i>j</i>.'],
+    ['V j', 'Put a mark in this cell, then go to <i>j</i>.', 'Поставить метку в эту секцию и перейти к <i>j</i>.', 'Ielikt šajā šūnā iezīmi un pāriet uz <i>j</i>.'],
+    ['ξ j', 'Erase the mark in this cell, then go to <i>j</i>.', 'Стереть метку в этой секции и перейти к <i>j</i>.', 'Izdzēst iezīmi šajā šūnā un pāriet uz <i>j</i>.'],
+    ['? a; b', 'If this cell is empty go to <i>a</i>; if it is marked go to <i>b</i>.', 'Если секция пуста, перейти к <i>a</i>; если в ней метка, перейти к <i>b</i>.', 'Ja šūna ir tukša, pāriet uz <i>a</i>; ja tajā ir iezīme, pāriet uz <i>b</i>.'],
+    ['!', 'Stop.', 'Стоп.', 'Stop.'],
   ];
-  return `<table class="ref"><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${L(r[1], r[2])}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="ref"><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${L(r[1], r[2], r[3])}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ---------- exercise ---------- */
@@ -915,11 +1330,17 @@ function gradeTape(e, p, t) {
   return { steps: m.steps, fail: haltMsg(m) || e.check(m, t) };
 }
 const passesAll = (e, p) => [...e.tests, ...(e.hidden || [])].every(t => !gradeTape(e, p, t).fail);
-const countText = () => `${nIns(prog.length)}${cur.par ? L(` · the book needs ${cur.par}`, ` · в книге ${cur.par}`) : ''}`;
+// Repair exercises: how many instructions differ from the program as given.
+function editCount() {
+  const was = textToProg(cur.fix); let n = Math.abs(was.length - prog.length);
+  for (let i = 0; i < Math.min(was.length, prog.length); i++) if (fmtIns(was[i]) !== fmtIns(prog[i])) n++;
+  return n;
+}
+const countText = () => cur.fix ? L(`Instructions changed: ${editCount()}`, `Изменено команд: ${editCount()}`, `Mainītas komandas: ${editCount()}`) : `${nIns(prog.length)}${cur.par ? L(` · the book needs ${cur.par}`, ` · в книге ${cur.par}`, ` · grāmatā ${cur.par}`) : ''}`;
 
 function renderExercise() {
   const isTrace = cur.kind === 'trace', isSand = cur.kind === 'sandbox';
-  const eyebrow = cur.no ? `${L('Exercise', 'Упражнение')} ${cur.no}${isTrace ? L(' · by hand', ' · вручную') : ''}` : L('Free page', 'Свободная страница');
+  const eyebrow = cur.no ? `${L('Exercise', 'Упражнение', 'Uzdevums')} ${cur.no}${isTrace ? L(' · by hand', ' · вручную', ' · ar roku') : ''}` : L('Free page', 'Свободная страница', 'Brīva lapa');
   const hint = tx(cur, 'hint');
   page.innerHTML = `
   <div>
@@ -927,44 +1348,50 @@ function renderExercise() {
     <h1>${esc(tx(cur, 'title'))}</h1>
     <div class="task">${tx(cur, 'text')}</div>
   </div>
-  ${hint ? `<details class="hint"><summary>${L('A hint from the margin', 'Подсказка на полях')}</summary><p>${hint}</p></details>` : ''}
-  <section class="machine" aria-label="${L('The machine', 'Машина')}">
-    ${isTrace || isSand ? '' : `<div class="tests" id="tests"></div>`}
-    ${isTrace ? `<div class="small" id="traceNote">${L('The starting tape. The run stays hidden until you get the answer right, or ask to see it.', 'Исходная лента. Работу программы вы увидите, когда ответите верно или попросите показать.')}</div>` : ''}
+  ${hint ? `<details class="hint"><summary>${L('A hint from the margin', 'Подсказка на полях', 'Mājiens lapas malā')}</summary><p>${hint}</p></details>` : ''}
+  ${shared ? `<div class="shared"><span>${L('This program came in a link. Your own is safe, and nothing here is saved or counts for your grade.', 'Эта программа пришла по ссылке. Ваша цела, и ничего отсюда не сохраняется и не идёт в оценку.', 'Šī programma atnāca ar saiti. Jūsu programma ir drošībā, un nekas no šejienes netiek saglabāts vai ieskaitīts atzīmē.')}</span>
+    <button class="btn" id="bKeep" type="button">${L('Make it mine', 'Взять себе', 'Paņemt sev')}</button><button class="btn" id="bMine" type="button">${L('Back to mine', 'Вернуться к своей', 'Atpakaļ pie manas')}</button></div>` : ''}
+  <section class="machine" aria-label="${L('The machine', 'Машина', 'Mašīna')}">
+    ${cur.tests ? `<div class="tests" id="tests"></div>` : ''}
+    ${isTrace ? `<div class="small" id="traceNote">${cur.choices ? L('The run stays hidden until you get the answer right, or ask to see it.', 'Работу программы вы увидите, когда ответите верно или попросите показать.', 'Programmas darbību redzēsiet, kad atbildēsiet pareizi vai palūgsiet to parādīt.') : L('The starting tape. The run stays hidden until you get the answer right, or ask to see it.', 'Исходная лента. Работу программы вы увидите, когда ответите верно или попросите показать.', 'Sākuma lente. Programmas darbību redzēsiet, kad atbildēsiet pareizi vai palūgsiet to parādīt.')}</div>` : ''}
     <div id="tape"></div>
     <div class="status" id="status"></div>
-    <label class="scrub"><span id="scrubText"></span><input type="range" id="scrub" min="0" max="0" value="0" aria-label="${L('Go to step', 'Перейти к шагу')}"></label>
+    <label class="scrub"><span id="scrubText"></span><input type="range" id="scrub" min="0" max="0" value="0" aria-label="${L('Go to step', 'Перейти к шагу', 'Pāriet uz soli')}"></label>
     <div class="controls" id="controls">
-      <button class="btn" id="bBack" type="button">${L('Back', 'Назад')}</button>
-      <button class="btn" id="bStep" type="button">${L('Step', 'Шаг')}</button>
-      <button class="btn primary" id="bRun" type="button">${L('Run', 'Пуск')}</button>
-      <button class="btn" id="bReset" type="button">${L('Reset', 'Сброс')}</button>
-      ${isSand ? `<button class="btn" id="bClear" type="button">${L('Clear tape', 'Очистить ленту')}</button>` : ''}
-      <span class="keys">${L('Keys: <kbd>B</kbd> back, <kbd>S</kbd> step, <kbd>R</kbd> run', 'Клавиши: <kbd>B</kbd> назад, <kbd>S</kbd> шаг, <kbd>R</kbd> пуск')}</span>
-      <label class="speed" for="speed">${L('Speed', 'Скорость')} <input type="range" id="speed" min="1" max="10" value="${store.speed}"></label>
+      <button class="btn" id="bBack" type="button">${L('Back', 'Назад', 'Atpakaļ')}</button>
+      <button class="btn" id="bStep" type="button">${L('Step', 'Шаг', 'Solis')}</button>
+      <button class="btn primary" id="bRun" type="button">${L('Run', 'Пуск', 'Palaist')}</button>
+      <button class="btn" id="bReset" type="button">${L('Reset', 'Сброс', 'No sākuma')}</button>
+      ${isSand ? `<button class="btn" id="bClear" type="button">${L('Clear tape', 'Очистить ленту', 'Notīrīt lenti')}</button>` : ''}
+      <span class="keys">${L('Keys: <kbd>B</kbd> back, <kbd>S</kbd> step, <kbd>R</kbd> run', 'Клавиши: <kbd>B</kbd> назад, <kbd>S</kbd> шаг, <kbd>R</kbd> пуск', 'Taustiņi: <kbd>B</kbd> atpakaļ, <kbd>S</kbd> solis, <kbd>R</kbd> palaist')}</span>
+      <label class="speed" for="speed">${L('Speed', 'Скорость', 'Ātrums')} <input type="range" id="speed" min="1" max="10" value="${store.speed}"></label>
     </div>
   </section>
   <div class="bench">
-    <section class="panel" aria-label="${L('Program', 'Программа')}">
-      <div class="panel-head"><h2>${isTrace ? L('The program', 'Программа') : L('Your program', 'Ваша программа')}</h2><span class="count" id="count"></span></div>
+    <section class="panel" aria-label="${L('Program', 'Программа', 'Programma')}">
+      <div class="panel-head"><h2>${isTrace ? L('The program', 'Программа', 'Programma') : L('Your program', 'Ваша программа', 'Jūsu programma')}</h2><span class="count"><button class="linkish" id="bArrows" type="button"></button> · <span id="count"></span></span></div>
       <div id="progWrap"></div>
       ${isTrace ? '' : `<div class="prog-actions">
-        <button class="btn" id="bAdd" type="button">${L('+ Add instruction', '+ Добавить команду')}</button>
-        <button class="btn" id="bText" type="button">${L('Write as text', 'Писать текстом')}</button>
-        ${cur.kind === 'program' ? `<button class="btn" id="bClearProg" type="button">${L('Start over', 'Начать заново')}</button>` : ''}
-      </div>`}
+        <button class="btn" id="bAdd" type="button">${L('+ Add instruction', '+ Добавить команду', '+ Pievienot komandu')}</button>
+        <button class="btn" id="bUndo" type="button">${L('Undo', 'Отменить', 'Atsaukt')}</button>
+        <button class="btn" id="bRedo" type="button">${L('Redo', 'Повторить', 'Atkārtot')}</button>
+        <button class="btn" id="bText" type="button">${L('Write as text', 'Писать текстом', 'Rakstīt kā tekstu')}</button>
+        ${cur.kind === 'program' ? `<button class="btn" id="bClearProg" type="button">${L('Start over', 'Начать заново', 'Sākt no jauna')}</button>` : ''}
+        <button class="btn" id="bShare" type="button">${L('Copy link', 'Скопировать ссылку', 'Kopēt saiti')}</button>
+      </div>
+      <div id="shareBox" hidden><input id="shareUrl" readonly aria-label="${L('Link to this program', 'Ссылка на эту программу', 'Saite uz šo programmu')}"><p class="small" id="shareNote" role="status"></p></div>`}
     </section>
     <div class="side-col">
       <section class="panel" id="side"></section>
-      <section class="panel" id="paper" aria-label="${L('On paper', 'На бумаге')}">
-        <div class="panel-head"><h2>${L('On paper', 'На бумаге')}</h2><span class="count">${L('Click a line to go back to it.', 'Нажмите на строку, чтобы вернуться к ней.')}</span></div>
+      <section class="panel" id="paper" aria-label="${L('On paper', 'На бумаге', 'Uz papīra')}">
+        <div class="panel-head"><h2>${L('On paper', 'На бумаге', 'Uz papīra')}</h2><span class="count">${L('Click a line to go back to it.', 'Нажмите на строку, чтобы вернуться к ней.', 'Uzklikšķiniet uz rindas, lai pie tās atgrieztos.')}</span></div>
         <div class="paper" id="paperLines"></div>
       </section>
     </div>
   </div>
   <section class="notes" aria-labelledby="notesHead">
-    <div class="panel-head"><h2 id="notesHead">${L('My notes', 'Мои заметки')}</h2><span class="saved" id="notesSaved">${L('Not graded. Kept in this browser, one page per exercise.', 'Не оценивается. Хранится в этом браузере, своя страница для каждого упражнения.')}</span></div>
-    <textarea id="notes" spellcheck="false" aria-labelledby="notesHead" placeholder="${L('Work out the idea before you write the program: what the carriage should do, which cells it checks, when it stops…', 'Продумайте идею, прежде чем писать программу: что делает каретка, какие секции проверяет, когда останавливается…')}"></textarea>
+    <div class="panel-head"><h2 id="notesHead">${L('My notes', 'Мои заметки', 'Manas piezīmes')}</h2><span class="saved" id="notesSaved">${L('Not graded. Kept in this browser, one page per exercise.', 'Не оценивается. Хранится в этом браузере, своя страница для каждого упражнения.', 'Netiek vērtētas. Glabājas šajā pārlūkā, katram uzdevumam sava lapa.')}</span></div>
+    <textarea id="notes" spellcheck="false" aria-labelledby="notesHead" placeholder="${L('Work out the idea before you write the program: what the carriage should do, which cells it checks, when it stops…', 'Продумайте идею, прежде чем писать программу: что делает каретка, какие секции проверяет, когда останавливается…', 'Izdomājiet ideju, pirms rakstāt programmu: ko dara kariete, kuras šūnas tā pārbauda, kad apstājas…')}"></textarea>
   </section>`;
 
   const notes = document.getElementById('notes');
@@ -980,15 +1407,18 @@ function renderExercise() {
   notes.addEventListener('input', () => {
     fitNotes();
     store.notes[cur.id] = notes.value;
-    clearTimeout(nt); nt = setTimeout(() => { save(); const s = document.getElementById('notesSaved'); if (s) s.textContent = L('Saved.', 'Сохранено.'); }, 400);
+    clearTimeout(nt); nt = setTimeout(() => { save(); const s = document.getElementById('notesSaved'); if (s) s.textContent = L('Saved.', 'Сохранено.', 'Saglabāts.'); }, 400);
   });
 
   tapeView = new TapeView(document.getElementById('tape'), isSand ? {
     editable: true,
-    onCell: i => { if (timer) return; const t = new Set(cur.test.tape); t.has(i) ? t.delete(i) : t.add(i); cur.test = { tape: [...t], pos: cur.test.pos }; store.sandboxTape = cur.test; save(); resetMachine(); },
-    onSlot: i => { if (timer) return; cur.test = { tape: cur.test.tape, pos: i }; store.sandboxTape = cur.test; save(); resetMachine(); },
+    onCell: i => { if (timer) return; const t = new Set(cur.test.tape); t.has(i) ? t.delete(i) : t.add(i); cur.test = { tape: [...t], pos: cur.test.pos }; saveTape(); resetMachine(); },
+    onSlot: i => { if (timer) return; cur.test = { tape: cur.test.tape, pos: i }; saveTape(); resetMachine(); },
   } : {});
 
+  if (shared) { document.getElementById('bKeep').onclick = keepShared; document.getElementById('bMine').onclick = () => open(cur.id, true); }
+  document.getElementById('bArrows').onclick = () => { store.arrows = !arrowsOn(); save(); drawArrows(); };
+  new ResizeObserver(drawArrows).observe(document.getElementById('progWrap'));
   document.getElementById('bBack').onclick = () => { stop(); machine.back(); showMachine(); };
   document.getElementById('scrub').oninput = e => jumpTo(+e.target.value);
   document.getElementById('paperLines').onclick = e => { const l = e.target.closest('[data-k]'); if (l) jumpTo(+l.dataset.k); };
@@ -996,18 +1426,21 @@ function renderExercise() {
   document.getElementById('bRun').onclick = toggleRun;
   document.getElementById('bReset').onclick = () => { stop(); resetMachine(); };
   document.getElementById('speed').oninput = e => { store.speed = +e.target.value; save(); if (timer) { stop(); toggleRun(); } };
-  if (isSand) document.getElementById('bClear').onclick = () => { stop(); cur.test = { tape: [], pos: 0 }; store.sandboxTape = cur.test; save(); resetMachine(true); };
+  if (isSand) document.getElementById('bClear').onclick = () => { stop(); cur.test = { tape: [], pos: 0 }; saveTape(); resetMachine(true); };
   if (!isTrace) {
     document.getElementById('bAdd').onclick = () => { if (textMode) return; prog.push({ op: 'R', a: prog.length + 2, b: null }); progChanged(true); focusRow(prog.length - 1); };
     document.getElementById('bText').onclick = toggleText;
+    document.getElementById('bUndo').onclick = () => undo();
+    document.getElementById('bRedo').onclick = redo;
+    document.getElementById('bShare').onclick = copyLink;
     const cp = document.getElementById('bClearProg');
-    if (cp) armButton(cp, L('Start over', 'Начать заново'), L('Click again to erase', 'Нажмите ещё раз, чтобы стереть'), () => replaceProg(defaultProg()));
+    if (cp) armButton(cp, L('Start over', 'Начать заново', 'Sākt no jauna'), L('Click again to erase', 'Нажмите ещё раз, чтобы стереть', 'Uzklikšķiniet vēlreiz, lai izdzēstu'), () => replaceProg(defaultProg()));
   }
   setRunEnabled(!isTrace || traceState().seen);
 
   renderTests();
   renderProg();
-  renderSide();
+  renderSide(); updateButtons();
   resetMachine(true);
   if (isTrace && traceState().seen) showTraceRun();
 }
@@ -1023,11 +1456,11 @@ function jumpTo(k) {
   stop(); machine.goTo(k); showMachine();
   if (machine.status !== 'running') onFinished();
 }
-const testLabel = (t, i) => t.label ? t.label() : `${L('tape', 'лента')} ${i + 1}`;
+const testLabel = (t, i) => t.label ? t.label() : `${L('tape', 'лента', 'lente')} ${i + 1}`;
 
 function renderTests() {
   const el = document.getElementById('tests'); if (!el) return;
-  el.innerHTML = `<span class="lbl">${L('Starting tapes:', 'Исходные ленты:')}</span>` + tests().map((t, i) => {
+  el.innerHTML = `<span class="lbl">${L('Starting tapes:', 'Исходные ленты:', 'Sākuma lentes:')}</span>` + tests().map((t, i) => {
     const r = testResults[i];
     return `<button type="button" class="chip" data-i="${i}" aria-pressed="${i === testIdx}">${esc(testLabel(t, i))}${r === true ? '<span class="st pass">✓</span>' : r === false ? '<span class="st fail">✗</span>' : ''}</button>`;
   }).join('');
@@ -1068,7 +1501,7 @@ function toggleRun() {
   }, Math.max(16, delay));
   updateRunBtn();
 }
-function updateRunBtn() { const b = document.getElementById('bRun'); if (b) b.textContent = timer ? L('Pause', 'Пауза') : L('Run', 'Пуск'); }
+function updateRunBtn() { const b = document.getElementById('bRun'); if (b) b.textContent = timer ? L('Pause', 'Пауза', 'Pauze') : L('Run', 'Пуск', 'Palaist'); }
 
 function onFinished() {
   if (cur.kind !== 'program') return;
@@ -1082,18 +1515,18 @@ function onFinished() {
 function showStatus(checkMsg) {
   const el = document.getElementById('status'); if (!el || !machine) return;
   const m = machine;
-  const state = m.status === 'running' ? (m.steps ? L('running', 'работает') : L('ready', 'готова'))
-    : m.status === 'halt' ? L('stopped at !', 'остановилась на !') : m.status === 'loop' ? L('never stops', 'не останавливается') : L('broken', 'сломалась');
+  const state = m.status === 'running' ? (m.steps ? L('running', 'работает', 'strādā') : L('ready', 'готова', 'gatava'))
+    : m.status === 'halt' ? L('stopped at !', 'остановилась на !', 'apstājās pie !') : m.status === 'loop' ? L('never stops', 'не останавливается', 'neapstājas') : L('broken', 'сломалась', 'salūza');
   let msg = '';
   if (m.status === 'error') msg = `<span class="msg bad">${esc(m.err)}</span>`;
   else if (m.status === 'loop') msg = `<span class="msg bad">${esc(haltMsg(m))}</span>`;
   else if (m.status === 'halt' && cur.kind === 'program') {
-    msg = checkMsg ? `<span class="msg bad">✗ ${esc(checkMsg)}</span>` : `<span class="msg good">✓ ${L('Correct on this tape.', 'На этой ленте верно.')}</span>`;
+    msg = checkMsg ? `<span class="msg bad">✗ ${esc(checkMsg)}</span>` : `<span class="msg good">✓ ${L('Correct on this tape.', 'На этой ленте верно.', 'Uz šīs lentes ir pareizi.')}</span>`;
   }
-  el.innerHTML = `<span><span class="k">${L('Instruction', 'Команда')}</span> <span class="v">${m.pc ?? '–'}</span></span>
-    <span><span class="k">${L('Steps', 'Шагов')}</span> <span class="v">${m.steps}</span></span>
-    <span><span class="k">${L('Carriage at', 'Каретка над')}</span> <span class="v">${m.pos}</span></span>
-    <span><span class="k">${L('State', 'Состояние')}</span> <span class="v">${state}</span></span>${msg}`;
+  el.innerHTML = `<span><span class="k">${L('Instruction', 'Команда', 'Komanda')}</span> <span class="v">${m.pc ?? '–'}</span></span>
+    <span><span class="k">${L('Steps', 'Шагов', 'Soļi')}</span> <span class="v">${m.steps}</span></span>
+    <span><span class="k">${L('Carriage at', 'Каретка над', 'Kariete virs')}</span> <span class="v">${m.pos}</span></span>
+    <span><span class="k">${L('State', 'Состояние', 'Stāvoklis')}</span> <span class="v">${state}</span></span>${msg}`;
   showHistory();
 }
 
@@ -1104,7 +1537,7 @@ function showHistory() {
   const m = machine, total = m.log.length;
   const scrub = document.getElementById('scrub');
   scrub.max = total; scrub.value = m.steps; scrub.disabled = !runEnabled || !total;
-  document.getElementById('scrubText').textContent = L(`Step ${m.steps} of ${total}`, `Шаг ${m.steps} из ${total}`);
+  document.getElementById('scrubText').textContent = L(`Step ${m.steps} of ${total}`, `Шаг ${m.steps} из ${total}`, `Solis ${m.steps} no ${total}`);
   document.getElementById('bBack').disabled = !runEnabled || !m.canBack();
   if (runEnabled) renderPaper();
 }
@@ -1133,13 +1566,13 @@ function renderPaper() {
   if (paperStart == null || a < paperStart || b >= paperStart + cols) paperStart = Math.round((a + b) / 2) - Math.floor(cols / 2);
   const rows = lines.map(({ k, e, pos, tape }) => {
     let str = ''; for (let i = paperStart; i < paperStart + cols; i++) str += tape.has(i) ? 'V' : ' ';
-    return `<div class="ln${k === m.steps ? ' cur' : ''}${e && e.flip ? ' wrote' : ''}" data-k="${k}"><span class="k">${k}</span><span class="in">${e ? `${e.pc}. ${esc(fmtIns(m.prog[e.pc - 1]))}` : L('start', 'начало')}</span><span class="tp" style="--at:${pos - paperStart};--n:${cols}">${str}</span></div>`;
+    return `<div class="ln${k === m.steps ? ' cur' : ''}${e && e.flip ? ' wrote' : ''}" data-k="${k}"><span class="k">${k}</span><span class="in">${e ? `${e.pc}. ${esc(fmtIns(m.prog[e.pc - 1]))}` : L('start', 'начало', 'sākums')}</span><span class="tp" style="--at:${pos - paperStart};--n:${cols}">${str}</span></div>`;
   });
-  if (from > 0) rows.unshift(`<div class="more">${L(`Steps before ${from} are not shown.`, `Шаги до ${from}-го не показаны.`)}</div>`);
+  if (from > 0) rows.unshift(`<div class="more">${L(`Steps before ${from} are not shown.`, `Шаги до ${from}-го не показаны.`, `Soļi pirms ${from}. nav parādīti.`)}</div>`);
   if (m.status !== 'running' && m.pc != null) {
-    const how = m.status === 'halt' ? L('stops', 'стоп') : m.status === 'loop' ? L('never stops', 'не остановится') : L('breaks', 'ломается');
+    const how = m.status === 'halt' ? L('stops', 'стоп', 'stop') : m.status === 'loop' ? L('never stops', 'не остановится', 'neapstāsies') : L('breaks', 'ломается', 'salūst');
     rows.push(`<div class="end${m.status === 'halt' ? '' : ' bad'}">${m.pc}. ${esc(fmtIns(m.prog[m.pc - 1]))} · ${how}</div>`);
-  } else if (to < m.log.length) rows.push(`<div class="more">${L(`Steps after ${to} are not shown.`, `Шаги после ${to}-го не показаны.`)}</div>`);
+  } else if (to < m.log.length) rows.push(`<div class="more">${L(`Steps after ${to} are not shown.`, `Шаги после ${to}-го не показаны.`, `Soļi pēc ${to}. nav parādīti.`)}</div>`);
   el.innerHTML = rows.join('');
   if (m.steps === m.log.length) el.scrollTop = el.scrollHeight;
   else {
@@ -1148,8 +1581,51 @@ function renderPaper() {
   }
 }
 
+/* ---------- jump arrows ---------- */
+const arrowsOn = () => store.arrows ?? !matchMedia('(max-width: 780px)').matches;
+// Lines in the gutter for every jump that doesn't simply go to the next instruction. Jumps to one target share a line.
+function drawArrows() {
+  const box = document.querySelector('#progWrap .prog'), btn = document.getElementById('bArrows');
+  if (!btn) return;
+  btn.hidden = textMode; btn.textContent = arrowsOn() ? L('Hide arrows', 'Скрыть стрелки', 'Paslēpt bultas') : L('Show arrows', 'Показать стрелки', 'Rādīt bultas');
+  if (!box) return;
+  const old = box.querySelector('svg'); if (old) old.remove();
+  const byTarget = new Map();
+  if (arrowsOn()) prog.forEach((r, i) => ['a', 'b'].forEach(k => {
+    const to = r[k] - 1;
+    if (r.op === 'S' || r[k] == null || (k === 'b' && r.op !== 'Q') || to === i + 1 || !(to >= 0 && to < prog.length)) return;
+    if (!byTarget.has(to)) byTarget.set(to, []);
+    byTarget.get(to).push({ i, k });
+  }));
+  const lanes = [];
+  const groups = [...byTarget].map(([to, from]) => { const all = [to, ...from.map(f => f.i)]; return { to, from, lo: Math.min(...all), hi: Math.max(...all) }; })
+    .sort((x, y) => (x.hi - x.lo) - (y.hi - y.lo));
+  for (const g of groups) {
+    g.lane = lanes.findIndex(l => l.every(o => o.hi < g.lo || o.lo > g.hi));
+    if (g.lane < 0) g.lane = lanes.push([]) - 1;
+    lanes[g.lane].push(g);
+  }
+  const W = groups.length ? 14 + lanes.length * 7 : 0;
+  box.style.paddingLeft = W + 'px';
+  if (!W) return;
+  const rows = [...box.querySelectorAll('.prow')], mid = i => rows[i].offsetTop + rows[i].offsetHeight / 2;
+  const paths = groups.flatMap(g => g.from.map(({ i, k }) => {
+    const x = W - 11 - g.lane * 7, y = mid(i) + 6, t = mid(g.to) - 6;
+    return `<path class="${g.to <= i ? 'up' : ''}" data-i="${i}" data-k="${k}" d="M${W} ${y}H${x}V${t}H${W - 1}m-5 -4l5 4l-5 4"/>`;
+  }));
+  box.insertAdjacentHTML('afterbegin', `<svg class="arrows" aria-hidden="true" width="${W + 2}" height="${box.offsetHeight}">${paths.join('')}</svg>`);
+  highlightArrow();
+}
+// The jump that the machine is about to make.
+function highlightArrow() {
+  const m = machine, live = m && m.status === 'running', r = live && m.prog[m.pc - 1];
+  const k = r && r.op === 'Q' && m.tape.has(m.pos) ? 'b' : 'a';
+  document.querySelectorAll('.arrows path').forEach(p => p.classList.toggle('on', !!r && +p.dataset.i === m.pc - 1 && p.dataset.k === k));
+}
+
 /* ---------- program editor ---------- */
-function renderProg() {
+function renderProg() { renderRows(); drawArrows(); }
+function renderRows() {
   const wrap = document.getElementById('progWrap');
   document.getElementById('count').textContent = countText();
   if (cur.kind === 'trace') {
@@ -1157,13 +1633,13 @@ function renderProg() {
     return;
   }
   if (textMode) {
-    wrap.innerHTML = `<textarea class="progtext" id="progText" spellcheck="false" aria-label="${L('Program as text', 'Программа текстом')}">${esc(progToText(prog))}</textarea>
-      <p class="small" id="textErr">${L('One instruction per line, like <span class="mono">3. ? 4; 1</span>. You can type <span class="mono">&gt; &lt; v x ? !</span> for the symbols.', 'По одной команде в строке, например <span class="mono">3. ? 4; 1</span>. Вместо символов можно печатать <span class="mono">&gt; &lt; v x ? !</span>.')}</p>`;
+    wrap.innerHTML = `<textarea class="progtext" id="progText" spellcheck="false" aria-label="${L('Program as text', 'Программа текстом', 'Programma kā teksts')}">${esc(progToText(prog))}</textarea>
+      <p class="small" id="textErr">${L('One instruction per line, like <span class="mono">3. ? 4; 1</span>. You can type <span class="mono">&gt; &lt; v x ? !</span> for the symbols.', 'По одной команде в строке, например <span class="mono">3. ? 4; 1</span>. Вместо символов можно печатать <span class="mono">&gt; &lt; v x ? !</span>.', 'Katrā rindā viena komanda, piemēram, <span class="mono">3. ? 4; 1</span>. Simbolu vietā var rakstīt <span class="mono">&gt; &lt; v x ? !</span>.')}</p>`;
     const ta = document.getElementById('progText');
     ta.oninput = () => {
       const err = document.getElementById('textErr');
-      try { prog = textToProg(ta.value); textErr = null; err.style.color = ''; err.textContent = L(`Reads as ${nIns(prog.length)}.`, `Получилось: ${nIns(prog.length)}.`); progChanged(false); }
-      catch (e) { err.style.color = 'var(--red)'; err.textContent = textErr = e.message; stop(); testResults = []; renderTests(); resetMachine(); updateBestBtn(); }
+      try { prog = textToProg(ta.value); textErr = null; err.style.color = ''; err.textContent = L(`Reads as ${nIns(prog.length)}.`, `Получилось: ${nIns(prog.length)}.`, `Nolasīts: ${nIns(prog.length)}.`); progChanged(false, 'text'); }
+      catch (e) { err.style.color = 'var(--red)'; err.textContent = textErr = e.message; stop(); testResults = []; renderTests(); resetMachine(); updateButtons(); }
     };
     return;
   }
@@ -1178,7 +1654,7 @@ function renderProg() {
   wrap.querySelectorAll('input[type=number]').forEach(inp => inp.oninput = e => {
     const i = +e.target.dataset.row, k = e.target.dataset.k; const v = e.target.value.trim();
     prog[i][k] = v === '' ? null : parseInt(v, 10);
-    progChanged(false);
+    progChanged(false, `${i}${k}`);
   });
   wrap.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
     const i = +b.dataset.row;
@@ -1190,13 +1666,13 @@ function rowHtml(r, i) {
   const no = i + 1;
   const num = (k, v, label) => `<input type="number" min="1" id="r${i}${k}" data-row="${i}" data-k="${k}" value="${v ?? ''}" aria-label="${label}">`;
   let args = '';
-  if (r.op === 'Q') args = `<label for="r${i}a">${L('empty→', 'пусто→')}</label>${num('a', r.a, L(`Instruction ${no}: next if empty`, `Команда ${no}: следующая, если пусто`))}<label for="r${i}b">${L('marked→', 'метка→')}</label>${num('b', r.b, L(`Instruction ${no}: next if marked`, `Команда ${no}: следующая, если метка`))}`;
-  else if (r.op !== 'S') args = num('a', r.a, L(`Instruction ${no}: next instruction`, `Команда ${no}: следующая команда`));
-  else args = `<label>${L('stop', 'стоп')}</label>`;
+  if (r.op === 'Q') args = `<label for="r${i}a">${L('empty→', 'пусто→', 'tukša→')}</label>${num('a', r.a, L(`Instruction ${no}: next if empty`, `Команда ${no}: следующая, если пусто`, `Komanda ${no}: nākamā, ja tukša`))}<label for="r${i}b">${L('marked→', 'метка→', 'iezīme→')}</label>${num('b', r.b, L(`Instruction ${no}: next if marked`, `Команда ${no}: следующая, если метка`, `Komanda ${no}: nākamā, ja ir iezīme`))}`;
+  else if (r.op !== 'S') args = num('a', r.a, L(`Instruction ${no}: next instruction`, `Команда ${no}: следующая команда`, `Komanda ${no}: nākamā komanda`));
+  else args = `<label>${L('stop', 'стоп', 'stop')}</label>`;
   return `<div class="prow" data-row="${i}"><span class="no">${no}.</span>
-    <select id="r${i}op" data-row="${i}" aria-label="${L(`Instruction ${no} command`, `Команда ${no}`)}">${opts}</select>
+    <select id="r${i}op" data-row="${i}" aria-label="${L(`Instruction ${no} command`, `Команда ${no}`, `Komanda ${no}`)}">${opts}</select>
     <span class="args">${args}</span>
-    <span class="tools"><button type="button" class="icon-btn" data-act="ins" data-row="${i}" title="${L('Insert an instruction above', 'Вставить команду выше')}" aria-label="${L('Insert above', 'Вставить выше')} ${no}">⤒</button><button type="button" class="icon-btn" data-act="del" data-row="${i}" title="${L('Delete this instruction', 'Удалить команду')}" aria-label="${L('Delete instruction', 'Удалить команду')} ${no}">✕</button></span></div>`;
+    <span class="tools"><button type="button" class="icon-btn" data-act="ins" data-row="${i}" title="${L('Insert an instruction above', 'Вставить команду выше', 'Ievietot komandu augstāk')}" aria-label="${L('Insert above', 'Вставить выше', 'Ievietot virs')} ${no}">⤒</button><button type="button" class="icon-btn" data-act="del" data-row="${i}" title="${L('Delete this instruction', 'Удалить команду', 'Dzēst šo komandu')}" aria-label="${L('Delete instruction', 'Удалить команду', 'Dzēst komandu')} ${no}">✕</button></span></div>`;
 }
 function renumber(fn) { prog.forEach(r => { ['a', 'b'].forEach(k => { if (r[k] != null) r[k] = fn(r[k]); }); }); }
 function insertRow(i) {
@@ -1217,18 +1693,19 @@ function toggleText() {
 }
 function setTextMode(on) {
   textMode = on; textErr = null;
-  document.getElementById('bText').textContent = on ? L('Back to the table', 'Вернуться к таблице') : L('Write as text', 'Писать текстом');
+  document.getElementById('bText').textContent = on ? L('Back to the table', 'Вернуться к таблице', 'Atpakaļ pie tabulas') : L('Write as text', 'Писать текстом', 'Rakstīt kā tekstu');
   document.getElementById('bAdd').disabled = on;
 }
-function progChanged(rerender) {
-  stop();
-  if (cur.kind !== 'trace') { store.progs[cur.id] = prog.map(r => ({ ...r })); save(); }
+function progChanged(rerender, tag) {
+  stop(); remember(tag);
+  if (cur.kind !== 'trace' && !shared) { store.progs[cur.id] = prog.map(r => ({ ...r })); save(); }
   if (rerender && !textMode) renderProg();
-  else document.getElementById('count').textContent = countText();
+  else { document.getElementById('count').textContent = countText(); drawArrows(); }
   testResults = []; renderTests();
-  resetMachine(); updateBestBtn();
+  resetMachine(); updateButtons();
 }
 function highlightRow() {
+  highlightArrow();
   document.querySelectorAll('.prow').forEach(r => r.classList.toggle('cur', !!machine && machine.status !== 'error' && machine.pc === +r.dataset.row + 1));
 }
 function markInvalid() {
@@ -1240,35 +1717,40 @@ function markInvalid() {
 }
 
 /* ---------- side panel ---------- */
-const refDetails = () => `<details><summary class="small" style="cursor:pointer">${L('The six instructions', 'Шесть команд')}</summary>${refTable()}</details>`;
+const refDetails = () => `<details><summary class="small" style="cursor:pointer">${L('The six instructions', 'Шесть команд', 'Sešas komandas')}</summary>${refTable()}</details>`;
 function renderSide() {
   const side = document.getElementById('side');
   if (cur.kind === 'program') {
     const g = store.grades[cur.id];
-    side.innerHTML = `<h2>${L('Hand it in', 'Сдать работу')}</h2>
-      <p class="small">${L('Your program runs on every starting tape, and the teacher may try a few others. Graded in red pen.', 'Программа запускается на всех исходных лентах, а учитель может проверить и на других. Оценка ставится красной ручкой.')}</p>
-      <div><button class="btn red primary" id="bHand" type="button">${L('Hand in for grading', 'Сдать на проверку')}</button></div>
-      <div id="gradeBox">${g ? gradeHtml(g.grade, L(`Your best: ${nIns(g.size)}.`, `Ваш лучший результат: ${nIns(g.size)}.`), '') : ''}</div>
-      <div><button class="btn" id="bBest" type="button" hidden></button></div>
+    side.innerHTML = `<h2>${L('Hand it in', 'Сдать работу', 'Nodot darbu')}</h2>
+      <p class="small">${L('Your program runs on every starting tape, and the teacher may try a few others. Graded in red pen.', 'Программа запускается на всех исходных лентах, а учитель может проверить и на других. Оценка ставится красной ручкой.', 'Programmu palaiž uz visām sākuma lentēm, un skolotājs var pamēģināt vēl dažas citas. Atzīmi liek ar sarkanu pildspalvu.')}${cur.quick ? ' ' + L(`There is a star for ${cur.quick} steps or fewer over all the tapes.`, `За ${cur.quick} шагов или меньше на всех лентах ставится звёздочка.`, `Zvaigznīti saņem, ja soļu skaits uz visām lentēm kopā nepārsniedz ${cur.quick}.`) : ''}</p>
+      <div><button class="btn red primary" id="bHand" type="button">${L('Hand in for grading', 'Сдать на проверку', 'Nodot pārbaudei')}</button></div>
+      <div id="gradeBox">${g ? gradeHtml(g.grade, cur.fix ? L('Already put right.', 'Уже исправлено.', 'Jau izlabots.') : L(`Your best: ${nIns(g.size)}.`, `Ваш лучший результат: ${nIns(g.size)}.`, `Jūsu labākais rezultāts: ${nIns(g.size)}.`), store.fast[cur.id] ? L(`Fewest steps: ${store.fast[cur.id].steps}${store.stars[cur.id] ? ' ★' : ''}.`, `Меньше всего шагов: ${store.fast[cur.id].steps}${store.stars[cur.id] ? ' ★' : ''}.`, `Vismazāk soļu: ${store.fast[cur.id].steps}${store.stars[cur.id] ? ' ★' : ''}.`) : '') : ''}</div>
+      <div class="prog-actions"><button class="btn" id="bBest" type="button" hidden></button><button class="btn" id="bFast" type="button" hidden></button></div>
       ${refDetails()}`;
     document.getElementById('bHand').onclick = handIn;
-    armButton(document.getElementById('bBest'), L('Restore my best', 'Вернуть моё лучшее решение'), L('Click again to replace this program', 'Нажмите ещё раз, чтобы заменить программу'),
+    armButton(document.getElementById('bBest'), L('Restore my best', 'Вернуть моё лучшее решение', 'Atjaunot manu labāko'), L('Click again to replace this program', 'Нажмите ещё раз, чтобы заменить программу', 'Uzklikšķiniet vēlreiz, lai aizstātu programmu'),
       () => replaceProg(copyProg(store.best[cur.id])));
-    updateBestBtn();
+    armButton(document.getElementById('bFast'), L('Restore my quickest', 'Вернуть моё самое быстрое', 'Atjaunot manu ātrāko'), L('Click again to replace this program', 'Нажмите ещё раз, чтобы заменить программу', 'Uzklikšķiniet vēlreiz, lai aizstātu programmu'),
+      () => replaceProg(copyProg(store.fast[cur.id].prog)));
+    updateButtons();
   } else if (cur.kind === 'trace') {
-    side.innerHTML = `<h2>${L('Your answer', 'Ваш ответ')}</h2>
-      <div class="predict-opts" role="radiogroup" aria-label="${L('What happens', 'Что произойдёт')}">
-        <label><input type="radio" name="outcome" value="halt" checked> ${L('It stops at <code>!</code>, leaving this tape:', 'Остановится на <code>!</code>, и лента будет такой:')}</label>
+    side.innerHTML = `<h2>${L('Your answer', 'Ваш ответ', 'Jūsu atbilde')}</h2>
+      ${cur.choices ? `<div class="predict-opts" role="radiogroup" aria-label="${L('Your answer', 'Ваш ответ', 'Jūsu atbilde')}">${cur.choices.map((c, i) => `<label><input type="radio" name="outcome" value="${i}"> ${esc(c[lang])}</label>`).join('')}</div>
+      <div class="controls"><button class="btn red primary" id="bCheck" type="button">${L('Hand in the answer', 'Сдать ответ', 'Nodot atbildi')}</button></div>` : `
+      <div class="predict-opts" role="radiogroup" aria-label="${L('What happens', 'Что произойдёт', 'Kas notiks')}">
+        <label><input type="radio" name="outcome" value="halt" checked> ${L('It stops at <code>!</code>, leaving this tape:', 'Остановится на <code>!</code>, и лента будет такой:', 'Apstāsies pie <code>!</code>, un lente būs šāda:')}</label>
       </div>
       <div class="machine" style="padding:10px 12px"><div id="predTape"></div></div>
       <div class="predict-opts">
-        <label><input type="radio" name="outcome" value="error"> ${L('It breaks', 'Сломается')}</label>
-        <label><input type="radio" name="outcome" value="loop"> ${L('It never stops', 'Никогда не остановится')}</label>
+        <label><input type="radio" name="outcome" value="error"> ${L('It breaks', 'Сломается', 'Salūzīs')}</label>
+        <label><input type="radio" name="outcome" value="loop"> ${L('It never stops', 'Никогда не остановится', 'Neapstāsies nekad')}</label>
       </div>
-      <div class="controls"><button class="btn red primary" id="bCheck" type="button">${L('Hand in the answer', 'Сдать ответ')}</button><button class="btn" id="bPredReset" type="button">${L('Copy the starting tape', 'Скопировать исходную ленту')}</button></div>
+      <div class="controls"><button class="btn red primary" id="bCheck" type="button">${L('Hand in the answer', 'Сдать ответ', 'Nodot atbildi')}</button><button class="btn" id="bPredReset" type="button">${L('Copy the starting tape', 'Скопировать исходную ленту', 'Kopēt sākuma lenti')}</button></div>`}
       <div id="gradeBox"></div>
       ${refDetails()}`;
     const t = cur.test;
+    if (!cur.choices) {
     pred = { tape: new Set(t.tape), pos: t.pos };
     predView = new TapeView(document.getElementById('predTape'), {
       editable: true,
@@ -1279,18 +1761,24 @@ function renderSide() {
     predView.start = Math.min(predView.start, -2);
     predView.render(pred.tape, pred.pos);
     document.getElementById('bPredReset').onclick = () => { pred = { tape: new Set(t.tape), pos: t.pos }; predView.render(pred.tape, pred.pos); };
+    }
     document.getElementById('bCheck').onclick = checkTrace;
     const g = store.grades[cur.id];
-    if (g) document.getElementById('gradeBox').innerHTML = gradeHtml(g.grade, L('Already graded. Try it again for practice.', 'Уже оценено. Можно попробовать ещё раз для тренировки.'), '');
+    if (g) document.getElementById('gradeBox').innerHTML = gradeHtml(g.grade, L('Already graded. Try it again for practice.', 'Уже оценено. Можно попробовать ещё раз для тренировки.', 'Jau novērtēts. Varat mēģināt vēlreiz, lai patrenētos.'), '');
     else if (traceState().tries) offerRun();
   } else {
-    side.innerHTML = `<h2>${L('Reference', 'Справка')}</h2>${refTable()}
-      <p class="small">${L('Click cells on the tape to mark or clear them. Click just above a cell to move the carriage there. Your page is kept in this browser.', 'Нажимайте на секции, чтобы ставить и стирать метки. Нажмите над секцией, чтобы переставить туда каретку. Страница сохраняется в этом браузере.')}</p>`;
+    side.innerHTML = `<h2>${L('Reference', 'Справка', 'Uzziņai')}</h2>${refTable()}
+      <p class="small">${L('Click cells on the tape to mark or clear them. Click just above a cell to move the carriage there. Your page is kept in this browser.', 'Нажимайте на секции, чтобы ставить и стирать метки. Нажмите над секцией, чтобы переставить туда каретку. Страница сохраняется в этом браузере.', 'Klikšķiniet uz lentes šūnām, lai liktu un dzēstu iezīmes. Uzklikšķiniet virs šūnas, lai tur novietotu karieti. Lapa glabājas šajā pārlūkā.')}</p>`;
   }
 }
-function updateBestBtn() {
-  const b = document.getElementById('bBest'), best = store.best[cur.id];
-  if (b) b.hidden = !best || (!textErr && progToText(best) === progToText(prog));
+function updateButtons() {
+  const same = p => !textErr && progToText(p) === progToText(prog);
+  const best = store.best[cur.id], fast = store.fast[cur.id];
+  const show = (id, on) => { const b = document.getElementById(id); if (b) b.hidden = !on; };
+  show('bBest', best && !same(best));
+  show('bFast', fast && !same(fast.prog) && !(best && progToText(best) === progToText(fast.prog)));
+  const able = (id, on) => { const b = document.getElementById(id); if (b) b.disabled = !on; };
+  able('bUndo', undoStack.length); able('bRedo', redoStack.length);
 }
 // A button that replaces the player's work asks for a second click first.
 function armButton(btn, label, armedLabel, act) {
@@ -1306,12 +1794,12 @@ function replaceProg(p) { prog = p; setTextMode(false); progChanged(true); }
 function selectHalt() { const r = document.querySelector('input[name=outcome][value=halt]'); if (r) r.checked = true; }
 
 function gradeHtml(grade, remark, sub, pop) {
-  return `<div class="grade"><div class="stamp${pop ? ' pop' : ''}" aria-label="${L('Grade', 'Оценка')} ${grade}">${grade}</div><div class="remark">${esc(remark)}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+  return `<div class="grade"><div class="stamp${pop ? ' pop' : ''}" aria-label="${L('Grade', 'Оценка', 'Atzīme')} ${grade}">${grade}</div><div class="remark">${esc(remark)}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
 }
 function bindNext() { const nx = document.getElementById('goNext'); if (nx) nx.onclick = () => open(nx.dataset.id); }
 function nextLink() {
   const nx = EX[EX.indexOf(cur) + 1];
-  return nx ? `<br><button class="linkish" id="goNext" type="button" data-id="${nx.id}" style="font-size:16px;margin-top:6px">${L('Next', 'Дальше')}: ${esc(tx(nx, 'title'))} →</button>` : '';
+  return nx ? `<br><button class="linkish" id="goNext" type="button" data-id="${nx.id}" style="font-size:16px;margin-top:6px">${L('Next', 'Дальше', 'Tālāk')}: ${esc(tx(nx, 'title'))} →</button>` : '';
 }
 
 function handIn() {
@@ -1319,7 +1807,7 @@ function handIn() {
   const shown = tests(), ts = [...shown, ...unseenTapes(cur)];
   const v = textErr ? { msg: textErr } : validate(prog);
   const box = document.getElementById('gradeBox');
-  if (v) { resetMachine(); box.innerHTML = gradeHtml('2', L('This can’t be run yet.', 'Это пока нельзя запустить.'), esc(v.msg), true); return; }
+  if (v) { resetMachine(); box.innerHTML = gradeHtml('2', L('This can’t be run yet.', 'Это пока нельзя запустить.', 'To vēl nevar palaist.'), esc(v.msg), true); return; }
   const results = ts.map(t => gradeTape(cur, prog, t));
   const totalSteps = results.reduce((sum, r) => sum + r.steps, 0);
   const firstFail = results.findIndex(r => r.fail);
@@ -1331,55 +1819,76 @@ function handIn() {
     renderTests(); resetMachine(true);
     const lbl = esc(testLabel(t, testIdx)), why = esc(results[firstFail].fail);
     const where = isNew
-      ? L(`It works on the tapes you were given, but the teacher tried “${lbl}”: ${why}`, `На данных лентах программа работает, но учитель попробовал «${lbl}»: ${why}`)
-      : L(`It fails on the tape “${lbl}”: ${why}`, `Не работает на ленте «${lbl}»: ${why}`);
-    box.innerHTML = gradeHtml('2', L('See me after class.', 'Зайди после уроков.'),
-      where + L(' Press Run to watch what happens.', ' Нажмите «Пуск», чтобы посмотреть, что происходит.'), true);
+      ? L(`It works on the tapes you were given, but the teacher tried “${lbl}”: ${why}`, `На данных лентах программа работает, но учитель попробовал «${lbl}»: ${why}`, `Uz dotajām lentēm programma strādā, bet skolotājs pamēģināja „${lbl}”: ${why}`)
+      : L(`It fails on the tape “${lbl}”: ${why}`, `Не работает на ленте «${lbl}»: ${why}`, `Nestrādā uz lentes „${lbl}”: ${why}`);
+    box.innerHTML = gradeHtml('2', L('See me after class.', 'Зайди после уроков.', 'Paliec pēc stundām!'),
+      where + L(' Press Run to watch what happens.', ' Нажмите «Пуск», чтобы посмотреть, что происходит.', ' Nospiediet „Palaist”, lai redzētu, kas notiek.'), true);
     return;
   }
   renderTests();
-  const size = prog.length;
-  const grade = size <= cur.par ? '5' : '4';
-  const prev = store.grades[cur.id];
-  if (!prev || +grade > +prev.grade || (grade === prev.grade && size < prev.size)) { store.grades[cur.id] = { grade, size }; save(); renderList(); }
-  const best = store.best[cur.id];
-  if (!best || size < best.length) { store.best[cur.id] = copyProg(prog); save(); }
-  updateBestBtn();
-  const remark = grade === '5' ? (size < cur.par ? L('Shorter than the book! Excellent.', 'Короче, чем в книге! Отлично.') : L('Excellent.', 'Отлично.')) : L('Good. It works.', 'Хорошо. Работает.');
-  const sub = grade === '5'
-    ? L(`${nIns(size)}, ${nSteps(totalSteps)} over all ${ts.length} tape${ts.length === 1 ? '' : 's'}.`, `Команд: ${size}. Шагов на всех лентах: ${totalSteps}.`)
-    : L(`${nIns(size)}. The book’s answer uses ${cur.par}. Can you find it?`, `Команд: ${size}. В книге ${cur.par}. Найдёте решение короче?`);
+  // For a repair, "size" is the number of instructions changed.
+  const size = cur.fix ? editCount() : prog.length;
+  const top = cur.fix ? size <= 1 : size <= cur.par, star = !!cur.quick && totalSteps <= cur.quick;
+  const grade = top ? '5' : '4';
+  if (!shared) {
+    const prev = store.grades[cur.id], best = store.best[cur.id], fast = store.fast[cur.id];
+    if (!prev || +grade > +prev.grade || (grade === prev.grade && size < prev.size)) store.grades[cur.id] = { grade, size };
+    if (star) store.stars[cur.id] = true;
+    if (!cur.fix) {
+      if (!best || size < best.length) store.best[cur.id] = copyProg(prog);
+      if (!fast || totalSteps < fast.steps) store.fast[cur.id] = { steps: totalSteps, prog: copyProg(prog) };
+    }
+    save(); renderList();
+  }
+  updateButtons();
+  let remark, sub;
+  if (cur.fix) {
+    remark = top ? L('Well spotted. Excellent.', 'Зоркий глаз. Отлично.', 'Vērīga acs. Teicami.') : L('Good. It works.', 'Хорошо. Работает.', 'Labi. Strādā.');
+    sub = top ? L('One instruction, and it works.', 'Одна команда, и всё работает.', 'Viena komanda, un viss strādā.')
+      : L(`But you changed ${nIns(size)}, and only one was wrong. Can you find it?`, `Но изменено ${nIns(size)}, а неверна была только одна. Найдёте её?`, `Bet mainīto komandu skaits ir ${size}, un nepareiza bija tikai viena. Vai atradīsiet to?`);
+  } else {
+    remark = top ? (size < cur.par ? L('Shorter than the book! Excellent.', 'Короче, чем в книге! Отлично.', 'Īsāk nekā grāmatā! Teicami.') : L('Excellent.', 'Отлично.', 'Teicami.')) : L('Good. It works.', 'Хорошо. Работает.', 'Labi. Strādā.');
+    sub = L(`${nIns(size)}, ${nSteps(totalSteps)} over all ${ts.length} tape${ts.length === 1 ? '' : 's'}.`, `Команд: ${size}. Шагов на всех лентах: ${totalSteps}.`, `Komandas: ${size}. Soļi uz visām lentēm kopā: ${totalSteps}.`)
+      + (top ? '' : L(` The book’s answer uses ${cur.par} instructions. Can you find it?`, ` В книге команд ${cur.par}. Найдёте решение короче?`, ` Grāmatā komandu skaits ir ${cur.par}. Vai atradīsiet īsāku risinājumu?`))
+      + (star ? L(' ★ A star for speed!', ' ★ Звёздочка за скорость!', ' ★ Zvaigznīte par ātrumu!') : cur.quick ? L(` For a star: ${cur.quick} steps.`, ` Для звёздочки: ${cur.quick} шагов.`, ` Zvaigznītei vajadzīgais soļu skaits: ${cur.quick}.`) : '');
+  }
+  if (shared) sub += L(' Not recorded: this came in a link.', ' Не записано: программа пришла по ссылке.', ' Nav ierakstīts: programma atnāca ar saiti.');
   box.innerHTML = gradeHtml(grade, remark, sub + nextLink(), true);
   bindNext();
 }
 
-function checkTrace() {
-  const t = cur.test;
-  const m = new Machine(prog, t.tape, t.pos).runToEnd();
+// Each judge returns whether the answer is right, and a remark on why.
+function judgeChoice() {
+  const c = cur.choices[+document.querySelector('input[name=outcome]:checked').value];
+  return c.ok ? { ok: true, why: cur.why[lang] } : { ok: false, why: L('That’s not it.', 'Нет, не то.', 'Nē, nav tā.') };
+}
+function judgeRun() {
+  const m = new Machine(prog, cur.test.tape, cur.test.pos).runToEnd(), actual = m.status;
   const outcome = document.querySelector('input[name=outcome]:checked').value;
-  const actual = m.status;
-  let ok = outcome === actual;
-  if (ok && actual === 'halt') ok = sameSet(pred.tape, m.tape) && pred.pos === m.pos;
+  if (outcome !== actual) return { ok: false, why: outcome === 'halt' ? L('It doesn’t stop the way you think.', 'Она не останавливается так, как вы думаете.', 'Tā neapstājas tā, kā jūs domājat.') : outcome === 'error' ? L('It doesn’t break.', 'Она не ломается.', 'Tā nesalūst.') : L('It does stop.', 'Она останавливается.', 'Tā apstājas.') };
+  if (actual === 'loop') return { ok: true, why: cur.loopWhy ? cur.loopWhy[lang] : haltMsg(m) };
+  if (actual === 'error') return { ok: true, why: esc(m.err) };
+  if (!sameSet(pred.tape, m.tape)) return { ok: false, why: L('It stops, but your tape doesn’t match.', 'Она останавливается, но лента не совпадает с вашей.', 'Tā apstājas, bet lente nesakrīt ar jūsējo.') };
+  if (pred.pos !== m.pos) return { ok: false, why: L('The tape is right, but the carriage ends somewhere else.', 'Лента верная, но каретка оказывается в другом месте.', 'Lente ir pareiza, bet kariete beigās ir citā vietā.') };
+  return { ok: true, why: L(`It stops after ${nSteps(m.steps)} with the carriage over cell ${m.pos}.`, `Она останавливается через ${nSteps(m.steps)}, каретка над секцией ${m.pos}.`, `Tā apstājas, kad veikti ${nSteps(m.steps)}, un kariete ir virs šūnas ${m.pos}.`) };
+}
+function checkTrace() {
+  if (!document.querySelector('input[name=outcome]:checked')) return;
+  let { ok, why } = cur.choices ? judgeChoice() : judgeRun();
+  const box = document.getElementById('gradeBox');
+  const watch = L(' Press Run above to watch it.', ' Нажмите «Пуск» выше, чтобы посмотреть.', ' Nospiediet „Palaist” augstāk, lai to redzētu.');
   const st = traceState(), graded = st.seen;  // once the run has been seen, the grade is settled
   if (!graded) { store.traces[cur.id] = { tries: st.tries + 1, seen: ok }; save(); }
-  const box = document.getElementById('gradeBox');
-  const watch = L(' Press Run above to watch it.', ' Нажмите «Пуск» выше, чтобы посмотреть.');
   if (ok) {
     const grade = graded ? store.grades[cur.id].grade : st.tries === 0 ? '5' : '4';
     if (!graded) { store.grades[cur.id] = { grade, size: 0 }; save(); renderList(); }
-    const why = actual === 'halt' ? L(`It stops after ${nSteps(m.steps)} with the carriage over cell ${m.pos}.`, `Она останавливается через ${nSteps(m.steps)}, каретка над секцией ${m.pos}.`)
-      : actual === 'loop' ? (cur.loopWhy ? cur.loopWhy[lang] : haltMsg(m)) : esc(m.err);
-    box.innerHTML = gradeHtml(grade, graded ? L('Right. Your grade stays as it was.', 'Верно. Оценка остаётся прежней.') : grade === '5' ? L('Right, first time. Excellent.', 'Верно с первого раза. Отлично.') : L('Right.', 'Верно.'), why + watch + nextLink(), true);
+    box.innerHTML = gradeHtml(grade, graded ? L('Right. Your grade stays as it was.', 'Верно. Оценка остаётся прежней.', 'Pareizi. Atzīme paliek tā pati.') : grade === '5' ? L('Right, first time. Excellent.', 'Верно с первого раза. Отлично.', 'Pareizi ar pirmo reizi. Teicami.') : L('Right.', 'Верно.', 'Pareizi.'), why + watch + nextLink(), true);
     bindNext();
     showTraceRun();
   } else {
-    let why;
-    if (outcome !== actual) why = outcome === 'halt' ? L('It doesn’t stop the way you think.', 'Она не останавливается так, как вы думаете.') : outcome === 'error' ? L('It doesn’t break.', 'Она не ломается.') : L('It does stop.', 'Она останавливается.');
-    else if (!sameSet(pred.tape, m.tape)) why = L('It stops, but your tape doesn’t match.', 'Она останавливается, но лента не совпадает с вашей.');
-    else why = L('The tape is right, but the carriage ends somewhere else.', 'Лента верная, но каретка оказывается в другом месте.');
-    why += graded ? L(' Run it above, step by step, and compare with your paper.', ' Выполните её выше по шагам и сравните со своими записями.')
-      : L(' Go over your paper and try again.', ' Проверьте свои записи и попробуйте ещё раз.');
-    box.innerHTML = gradeHtml('3', L('Not quite.', 'Не совсем.'), why, true);
+    why += graded ? L(' Run it above, step by step, and compare with your paper.', ' Выполните её выше по шагам и сравните со своими записями.', ' Izpildiet to augstāk pa soļiem un salīdziniet ar saviem pierakstiem.')
+      : L(' Go over your paper and try again.', ' Проверьте свои записи и попробуйте ещё раз.', ' Pārbaudiet savus pierakstus un mēģiniet vēlreiz.');
+    box.innerHTML = gradeHtml('3', L('Not quite.', 'Не совсем.', 'Ne gluži.'), why, true);
     if (!graded) offerRun();
   }
 }
@@ -1387,22 +1896,26 @@ function checkTrace() {
 function traceState() { return store.traces[cur.id] || { tries: 0, seen: !!store.grades[cur.id] }; }
 function showTraceRun() {
   setRunEnabled(true);
-  document.getElementById('traceNote').textContent = L('Now you can watch the real run.', 'Теперь можно посмотреть, как всё было на самом деле.');
+  document.getElementById('traceNote').textContent = L('Now you can watch the real run.', 'Теперь можно посмотреть, как всё было на самом деле.', 'Tagad varat noskatīties, kā bija patiesībā.');
   resetMachine(true);
 }
 function offerRun() {
   const box = document.getElementById('gradeBox');
-  box.insertAdjacentHTML('beforeend', `<p class="small" style="margin-top:10px"><button class="linkish" id="bGiveUp" type="button">${L('Show me the run', 'Показать, как она работает')}</button> ${L('(your grade will be a 3)', '(оценка будет 3)')}</p>`);
+  box.insertAdjacentHTML('beforeend', `<p class="small" style="margin-top:10px"><button class="linkish" id="bGiveUp" type="button">${L('Show me the run', 'Показать, как она работает', 'Parādīt, kā tā strādā')}</button> ${L('(your grade will be a 3)', '(оценка будет 3)', '(atzīme būs 3)')}</p>`);
   document.getElementById('bGiveUp').onclick = () => {
     store.traces[cur.id] = { ...traceState(), seen: true };
     store.grades[cur.id] = { grade: '3', size: 0 }; save(); renderList();
-    box.innerHTML = gradeHtml('3', L('Watch closely.', 'Смотрите внимательно.'), L('Press Run or Step above.', 'Нажмите «Пуск» или «Шаг» выше.') + nextLink(), true);
+    box.innerHTML = gradeHtml('3', L('Watch closely.', 'Смотрите внимательно.', 'Skatieties uzmanīgi.'), L('Press Run or Step above.', 'Нажмите «Пуск» или «Шаг» выше.', 'Nospiediet „Palaist” vai „Solis” augstāk.') + nextLink(), true);
     bindNext(); showTraceRun();
   };
 }
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {
+  const z = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : e.code === 'KeyZ';
+  if (z && (e.metaKey || e.ctrlKey) && !e.altKey && !e.target.closest('input, textarea') && document.getElementById('bUndo')) {
+    e.preventDefault(); if (e.shiftKey) redo(); else undo(); return;
+  }
   if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (!cur || cur.kind === 'intro') return;
   const b = id => { const x = document.getElementById(id); return x && !x.disabled ? x : null; };
@@ -1415,6 +1928,6 @@ document.addEventListener('keydown', e => {
 
 window.__postMachine = { Machine, textToProg, EX };
 renderChrome();
-open(store.cur || 'intro');
+if (!readLink()) open(store.cur || 'intro');
 })();
 </script>

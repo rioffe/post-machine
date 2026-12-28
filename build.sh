@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 {
   printf '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
   printf '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-  printf '<meta name="description" content="Program Emil Post'"'"'s 1936 tape machine in a squared-paper exercise book. English and Russian.">\n'
+  printf '<meta name="description" content="Program Emil Post'"'"'s 1936 tape machine in a squared-paper exercise book. English, Russian and Latvian.">\n'
   printf '</head>\n<body>\n'
   cat post-machine.html
   printf '\n</body>\n</html>\n'

@@ -4,11 +4,13 @@ A browser game for programming the Post machine (Emil Post, 1936), set in a squa
 
 **Play:** https://rioffe.github.io/post-machine/
 
-- 21 exercises, from "put one mark" to subtraction, comparison and multiplication
-- Three "run it by hand" exercises: predict what a program does before you see it run
-- Programs are graded in red pen: 2, 3, 4 or 5
+- 33 exercises in four chapters: first steps, arithmetic up to division, binary numbers, and programs that never stop
+- Nine of them are about somebody else's program: run it by hand, work out what it does, or find its one mistake
+- Programs are graded in red pen: 2, 3, 4 or 5, and some have a star for using few steps
+- Arrows show where each instruction jumps; edits can be undone
+- Copy a link to share a program or a puzzle
 - Every run is written out on squared paper, line by line; step back or jump to any step
-- English and Russian
+- English, Russian and Latvian
 - A lined notes page for every exercise, and a free scratch page
 - Progress, programs and notes are saved in your browser
 
